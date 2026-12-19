@@ -44,6 +44,11 @@ using AI, and submit evidence of each step.
   scores, Pearson correlation, correlation matrices, rank (Spearman)
   correlation, correlation and causation
 
+- **Estimation** (estimation): Chapter 8 — estimators, consistency,
+  bias, mean squared error, robustness, biased and unbiased variance,
+  sampling distributions, parametric resampling, standard error,
+  confidence intervals, sources of error
+
 ## Running Tutorials
 
 To run a tutorial, use:

@@ -2,6 +2,9 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 8, *Estimation* (`estimation`), with
+  the raw Palmer penguins data (`penguins_raw.csv`).
+
 - Added the tutorial for Chapter 6, *Probability Density Functions*
   (`probability-density-functions`), with an extract of the Brisbane
   baby boom data.
