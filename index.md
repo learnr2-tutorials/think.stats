@@ -148,3 +148,11 @@ Each is listed here when it is added.
   its body mass and culmen length; with the NSFG, using mother’s age as
   a control variable shrinks the gap between first babies and others
   from 0.125 to 0.05 pounds, no longer statistically significant.
+- *Time Series Analysis* (“time-series-analysis”). Chapter 12: reshaping
+  monthly US electricity data from the EIA and decomposing nuclear
+  generation into trend, seasonal and residual parts, then forecasting
+  it with a linear trend that ran 3.8% too high after 2020; then
+  modeling the year-over-year differences with autoregression and a
+  moving average, and fitting the same seasonal ARIMA model with
+  [`arima()`](https://rdrr.io/r/stats/arima.html), whose forecast misses
+  by 3.4% with every month inside its 95% interval.

@@ -2,6 +2,10 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 12, *Time Series Analysis*
+  (`time-series- analysis`), with the EIA’s monthly net-generation file
+  as its data.
+
 - Added the tutorial for Chapter 10, *Least Squares* (`least-squares`),
   which shares the penguins and BRFSS extracts.
 

@@ -61,6 +61,11 @@ using AI, and submit evidence of each step.
   regression, coefficients and R-squared, correlated explanatory
   variables, logistic regression, control variables, quadratic terms
 
+- **Time Series Analysis** (time-series-analysis): Chapter 12 — moving
+  averages, seasonal decomposition, training and test series, MAPE,
+  autocorrelation, autoregression, moving-average models, ARIMA
+  forecasts with intervals
+
 ## Running Tutorials
 
 To run a tutorial, use:
