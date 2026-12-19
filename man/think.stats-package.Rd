@@ -27,6 +27,7 @@ AI, and submit evidence of each step.
 \item \strong{Relationships Between Variables} (relationships): Chapter 7 --- scatter plots, overplotting and jittering, decile plots, standard scores, Pearson correlation, correlation matrices, rank (Spearman) correlation, correlation and causation
 \item \strong{Estimation} (estimation): Chapter 8 --- estimators, consistency, bias, mean squared error, robustness, biased and unbiased variance, sampling distributions, parametric resampling, standard error, confidence intervals, sources of error
 \item \strong{Hypothesis Testing} (hypothesis-testing): Chapter 9 --- test statistics, null hypotheses, permutation, p-values, statistical significance, the chi-squared statistic
+\item \strong{Least Squares} (least-squares): Chapter 10 --- least squares fits, residuals, MSE, the coefficient of determination, bootstrapping a slope, and transforming a variable
 \item \strong{Multiple Regression} (multiple-regression): Chapter 11 --- multiple regression, coefficients and R-squared, correlated explanatory variables, logistic regression, control variables, quadratic terms
 }
 }
