@@ -1,0 +1,1185 @@
+---
+title: "Time Series Analysis"
+subtitle: "Decomposing 23 years of U.S. nuclear electricity generation into trend and season, then forecasting five years with a linear trend and with ARIMA."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 12
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 12: Time Series Analysis](https://allendowney.github.io/ThinkStats/chap12.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to decompose a time series into a long-term trend, a repeated seasonal component, and a residual, how to fit and forecast the trend with linear regression, and how to model and forecast the series with autoregression and an ARIMA model, using monthly electricity generation from nuclear reactors in the United States from 2001 to 2024.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `time-series-analysis`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Time Series Analysis"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named time-series-analysis. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Time Series Analysis\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+A *time series* is a sequence of measurements from a system that varies in time. Many of the tools from previous chapters, like regression, can also be used with time series, but there are additional methods that are particularly useful for this kind of data.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)** and **[broom](https://broom.tidymodels.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse and broom, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(broom)
+```
+
+###
+
+**broom** turns the results of a model into a tibble, with one row per coefficient. The time-series tools this tutorial uses come from base R's **stats** package, which every R session loads, and the **[fable](https://fable.tidyverts.org/)** package is a popular alternative that fits and forecasts time series in the style of the tidyverse.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `time-series-analysis` repo. Download `Net_generation_for_all_sectors.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/time-series-analysis/data/Net_generation_for_all_sectors.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the time-series-analysis repo. Download Net_generation_for_all_sectors.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/time-series-analysis/data/Net_generation_for_all_sectors.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+Net_generation_for_all_sectors.csv
+```
+
+###
+
+The book's author downloaded this file from the U.S. Energy Information Administration's [electricity data browser](https://www.eia.gov/electricity/data/browser/) in September 2024. It includes total electricity generation per month, from January 2001 to June 2024, for nuclear reactors and for renewable sources such as wind, solar, and hydroelectric dams.
+
+## Decomposition and prediction
+
+As a first example, we'll look at how electricity generation from nuclear reactors changed over the interval from January 2001 to June 2024. We will decompose the time series into a long-term trend and a repeated seasonal component, and then use a linear regression model to fit the trend and forecast it.
+
+### Exercise 1
+
+Start a new chunk that reads `data/Net_generation_for_all_sectors.csv` into a tibble named `elec`, keeping the message about column types out of the rendered page. The first four lines of the file are notes about the download, so skip them. The file marks a missing value with `--`, so read those, as well as empty cells, as missing values. Print `elec`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/Net_generation_for_all_sectors.csv into a tibble named elec, keeping the message about column types out of the rendered page. The first four lines of the file are notes about the download, so skip them. The file marks a missing value with --, so read those, as well as empty cells, as missing values. Print elec. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-1-answer
+#| echo: true
+elec <- read_csv("data/Net_generation_for_all_sectors.csv",
+                 skip = 4, na = c("", "--"), show_col_types = FALSE)
+
+elec
+```
+
+###
+
+Each of the 13 rows is a source of electricity, and each of the 282 columns after `description`, `units`, and `source key` is a month, from `Jan 2001` to `Jun 2024`. The units are thousand megawatt-hours, which are gigawatt-hours (GWh).
+
+### Exercise 2
+
+Reshape `elec` so that each row is one source in one month, with three columns: `description`, `date`, and `gwh`, the generation in GWh. Drop `units` and `source key`. Then turn `date`, which holds text like `Jan 2001`, into a date. Print `elec`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-2
+#| echo: false
+learnr2::question(
+  "Reshape elec so that each row is one source in one month, with three columns: description, date, and gwh, the generation in GWh. Drop units and source key. Then turn date, which holds text like Jan 2001, into a date. Print elec. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-2-answer
+#| echo: true
+elec <- read_csv("data/Net_generation_for_all_sectors.csv",
+                 skip = 4, na = c("", "--"), show_col_types = FALSE) |>
+  select(-units, -`source key`) |>
+  pivot_longer(-description, names_to = "date", values_to = "gwh") |>
+  mutate(date = my(date))
+
+elec
+```
+
+###
+
+After loading the data, we have to make some transformations to get it into a format that's easy to work with. Turning the 282 month columns into rows gives 13 × 282 = 3,666 rows, one for each source and month, and each `date` is the first day of its month.
+
+### Exercise 3
+
+Replace the line that prints `elec` with code that counts, for each `description`, the months with a known `gwh`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-3
+#| echo: false
+learnr2::question(
+  "Replace the line that prints elec with code that counts, for each description, the months with a known gwh. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-3-answer
+#| echo: true
+elec |>
+  summarize(months = sum(!is.na(gwh)), .by = description)
+```
+
+###
+
+Five rows, such as `United States` and `United States : all solar`, have no values at all: they are headings in the data browser, not series. Nuclear has all 282 months, but small-scale solar photovoltaic has only 126, because its values start in January 2014.
+
+### Exercise 4
+
+Replace the count with code that creates `nuclear`: the `date` and `gwh` of the `United States : nuclear` rows of `elec`. Print `nuclear`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-4
+#| echo: false
+learnr2::question(
+  "Replace the count with code that creates nuclear: the date and gwh of the United States : nuclear rows of elec. Print nuclear. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-4-answer
+#| echo: true
+nuclear <- elec |>
+  filter(description == "United States : nuclear") |>
+  select(date, gwh)
+
+nuclear
+```
+
+###
+
+`nuclear` is a time series: 282 monthly totals of electricity generated by nuclear reactors in the United States, in time order, one row per month. Its first value, for January 2001, is 68,707 GWh.
+
+### Exercise 5
+
+Delete the line that prints `nuclear`, so that the chunk only creates the data. Start a new chunk with a line plot of `gwh` over `date` in `nuclear`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: decomposition-and-prediction-5
+#| echo: false
+learnr2::question(
+  "Delete the line that prints nuclear, so that the chunk only creates the data. Start a new chunk with a line plot of gwh over date in nuclear. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-5-answer
+#| echo: true
+#| fig-alt: "Line chart of gwh by date from 2001 to 2024. The line zigzags up and down every few months between about 55,000 and 75,000, with no clear long-term direction."
+nuclear |>
+  ggplot(aes(x = date, y = gwh)) +
+  geom_line()
+```
+
+###
+
+It looks like there are some increases and decreases, but they are hard to see clearly because there are large variations from month to month. Within each year, generation swings by 10,000 GWh or more.
+
+### Exercise 6
+
+To see the long-term trend more clearly, we can compute a *moving average*. Add a column, `trend`, that is the mean of each month's `gwh` and the `gwh` of the 11 months before it. Plot both `gwh` and `trend` over `date`, with `gwh` in a lighter color. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: decomposition-and-prediction-6
+#| echo: false
+learnr2::question(
+  "To see the long-term trend more clearly, we can compute a moving average. Add a column, trend, that is the mean of each month's gwh and the gwh of the 11 months before it. Plot both gwh and trend over date, with gwh in a lighter color. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-6-answer
+#| echo: true
+#| fig-alt: "Line chart of gwh by date, with the monthly values in gray and the 12-month moving average in black. The moving average is far smoother, wandering between about 64,000 and 68,000, with peaks around 2009 and 2018 and a decline after 2020."
+nuclear |>
+  mutate(trend = as.numeric(stats::filter(gwh, rep(1 / 12, 12), sides = 1))) |>
+  ggplot(aes(x = date)) +
+  geom_line(aes(y = gwh), color = "gray70") +
+  geom_line(aes(y = trend))
+```
+
+###
+
+Each 12-month *window* holds one of each calendar month, so averaging over it smooths away the seasons, though the trend is still quite variable. The warning about 11 removed rows is the first 11 months of `trend`, which have no full window of 12 months behind them.
+
+### Exercise 7
+
+If we subtract the trend from the original data, the result is a *detrended* time series, whose long-term mean is close to constant. Replace the plot with a table of the average of the detrended values, `gwh` minus `trend`, for each calendar month, January to December. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-7
+#| echo: false
+learnr2::question(
+  "If we subtract the trend from the original data, the result is a detrended time series, whose long-term mean is close to constant. Replace the plot with a table of the average of the detrended values, gwh minus trend, for each calendar month, January to December. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-7-answer
+#| echo: true
+nuclear |>
+  mutate(trend = as.numeric(stats::filter(gwh, rep(1 / 12, 12), sides = 1)),
+         month = month(date, label = TRUE)) |>
+  summarize(seasonal = mean(gwh - trend, na.rm = TRUE), .by = month)
+```
+
+###
+
+Electricity production is highest during the coldest and warmest months, and lowest during April and October. January averages 6,254 GWh above the trend and April 8,196 GWh below it, because demand for electricity varies from one season to another, as it is used to generate heat in the winter and run air conditioning in the summer.
+
+### Exercise 8
+
+These monthly averages are the *seasonal component*. The sum of the trend and the seasonal component is the expected value for each month, and what is left, `gwh` minus `trend` minus the seasonal component, is the *residual*. Replace the table with code that gives each month its calendar month's seasonal component and then computes the coefficient of determination, R²: one minus the variance of the residuals divided by the variance of `gwh`, leaving out missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-8
+#| echo: false
+learnr2::question(
+  "These monthly averages are the seasonal component. The sum of the trend and the seasonal component is the expected value for each month, and what is left, gwh minus trend minus the seasonal component, is the residual. Replace the table with code that gives each month its calendar month's seasonal component and then computes the coefficient of determination, R²: one minus the variance of the residuals divided by the variance of gwh, leaving out missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-8-answer
+#| echo: true
+nuclear |>
+  mutate(trend = as.numeric(stats::filter(gwh, rep(1 / 12, 12), sides = 1)),
+         month = month(date, label = TRUE)) |>
+  mutate(seasonal = mean(gwh - trend, na.rm = TRUE), .by = month) |>
+  summarize(r_squared = 1 - var(gwh - trend - seasonal, na.rm = TRUE) / var(gwh))
+```
+
+###
+
+The $R^2$ value is about 0.905, which means that the long-term trend and seasonal component account for about 90% of the variability in the series. That is substantially higher than the $R^2$ values of the earlier chapters, but that's common with time series data, especially in a case like this where we've constructed the model to resemble the data.
+
+### Exercise 9
+
+The process you have just walked through is called *seasonal decomposition*, and base R has a function that does it. Replace the code with a plot of R's seasonal decomposition of `gwh`, as a monthly time series that starts in January 2001. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: decomposition-and-prediction-9
+#| echo: false
+learnr2::question(
+  "The process you have just walked through is called seasonal decomposition, and base R has a function that does it. Replace the code with a plot of R's seasonal decomposition of gwh, as a monthly time series that starts in January 2001. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-9-answer
+#| echo: true
+#| fig-alt: "Four stacked line charts over time from 2001 to 2024, titled Decomposition of additive time series: the observed series, a smooth trend that wanders between about 64,000 and 68,000 and declines after 2020, a seasonal component that repeats the same pattern every year, and a random residual that hovers around zero."
+nuclear |>
+  pull(gwh) |>
+  ts(start = c(2001, 1), frequency = 12) |>
+  decompose() |>
+  plot()
+```
+
+###
+
+The four panels are the original series, the trend, the seasonal component, and the residual, which the plot calls `random`. R centers its 12-month window on each month instead of ending the window there, so its trend has no values for the first six months and the last six.
+
+### Exercise 10
+
+We can use the results from seasonal decomposition to predict the future. Suppose it's June 2019 and you are asked to generate a five-year forecast for electricity production from nuclear generators. The months up to June 2019 are the *training series*, which you use to make a model, and the 60 months from July 2019 to June 2024 are the *test series*, which you use to see whether its predictions are accurate.
+
+Start a new chunk that creates `training`, the months of `nuclear` before July 2019. Add three columns: `months`, the number of months since January 2001 (0 for January 2001), and `trend` and `seasonal`, the trend and seasonal components of R's seasonal decomposition of the training series. Print `training`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-10
+#| echo: false
+learnr2::question(
+  "Start a new chunk that creates training, the months of nuclear before July 2019. Add three columns: months, the number of months since January 2001 (0 for January 2001), and trend and seasonal, the trend and seasonal components of R's seasonal decomposition of the training series. Print training. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-10-answer
+#| echo: true
+training <- nuclear |>
+  filter(date < "2019-07-01") |>
+  mutate(months = row_number() - 1,
+         trend = as.numeric(decompose(ts(gwh, frequency = 12))$trend),
+         seasonal = as.numeric(decompose(ts(gwh, frequency = 12))$seasonal))
+
+training
+```
+
+###
+
+`training` holds 222 of the 282 months. The decomposition uses only these months, so the model knows nothing about what happened after June 2019, just as a forecaster in June 2019 would not.
+
+### Exercise 11
+
+Delete the line that prints `training`. In the same chunk, fit a linear model, `trend_fit`, of `trend` on `months`. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Then show its R² and number of observations. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-11
+#| echo: false
+learnr2::question(
+  "Delete the line that prints training. In the same chunk, fit a linear model, trend_fit, of trend on months. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Then show its R² and number of observations. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-11-answer
+#| echo: true
+trend_fit <- lm(trend ~ months, data = training)
+
+tidy(trend_fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+
+glance(trend_fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The fitted trend starts at 64,823.9 GWh in January 2001 and grows by 11.0 GWh a month. The $R^2$ value is about 0.35, which suggests that the model does not fit the data particularly well: there's a lot going on that's not captured by the linear model, but it looks like there is a generally increasing trend.
+
+### Exercise 12
+
+To quantify the accuracy of the predictions, we'll use the *mean absolute percentage error* (MAPE): the average, over the test months, of the absolute difference between the predicted and actual values, as a percentage of the actual value.
+
+Delete the lines that show the coefficients and R², so that the chunk only creates `training` and `trend_fit`. Start a new chunk that predicts `gwh` for every month of `nuclear` as the linear trend for that month plus the seasonal component for its calendar month. Then compute the MAPE of the predictions for the test months, July 2019 to June 2024. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-12
+#| echo: false
+learnr2::question(
+  "Delete the lines that show the coefficients and R², so that the chunk only creates training and trend_fit. Start a new chunk that predicts gwh for every month of nuclear as the linear trend for that month plus the seasonal component for its calendar month. Then compute the MAPE of the predictions for the test months, July 2019 to June 2024. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-12-answer
+#| echo: true
+nuclear |>
+  mutate(months = row_number() - 1,
+         pred = predict(trend_fit, pick(months)) +
+           rep(training$seasonal[1:12], length.out = n())) |>
+  filter(date >= "2019-07-01") |>
+  summarize(mape = mean(abs(pred - gwh) / gwh) * 100)
+```
+
+###
+
+In this example, the predictions are off by 3.81% on average. Both series start in January, so repeating the first 12 values of `seasonal`, January to December, lines up each month with its own seasonal component: check that the AI's code does the same.
+
+### Exercise 13
+
+Replace the MAPE with a line plot of the actual and predicted `gwh` over `date` for the test months, in two colors. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: decomposition-and-prediction-13
+#| echo: false
+learnr2::question(
+  "Replace the MAPE with a line plot of the actual and predicted gwh over date for the test months, in two colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-13-answer
+#| echo: true
+#| fig-alt: "Line chart of actual and forecast gwh by date from July 2019 to June 2024, with a legend. The two lines rise and fall together with the seasons, close in the first year, but from 2020 on the actual line is usually below the forecast."
+nuclear |>
+  mutate(months = row_number() - 1,
+         pred = predict(trend_fit, pick(months)) +
+           rep(training$seasonal[1:12], length.out = n())) |>
+  filter(date >= "2019-07-01") |>
+  ggplot(aes(x = date)) +
+  geom_line(aes(y = gwh, color = "Actual")) +
+  geom_line(aes(y = pred, color = "Forecast"))
+```
+
+###
+
+The first year of the forecast was pretty good, but production from nuclear reactors in 2020 was lower than expected, possibly due to the COVID-19 pandemic, and it never returned to the long-term trend. The forecast assumed that the trend of 2001 to 2019 would continue.
+
+### Exercise 14
+
+Improve the plot. Label the y-axis values with commas. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the source. Remove the legend's title. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: decomposition-and-prediction-14
+#| echo: false
+learnr2::question(
+  "Improve the plot. Label the y-axis values with commas. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the source. Remove the legend's title. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: decomposition-and-prediction-14-answer
+#| echo: true
+#| fig-alt: "Line chart of actual and forecast U.S. nuclear generation in GWh by month, July 2019 to June 2024. A trend-and-season forecast made in June 2019 ran too high from 2020 on, missing by 3.8% on average."
+nuclear |>
+  mutate(months = row_number() - 1,
+         pred = predict(trend_fit, pick(months)) +
+           rep(training$seasonal[1:12], length.out = n())) |>
+  filter(date >= "2019-07-01") |>
+  ggplot(aes(x = date)) +
+  geom_line(aes(y = gwh, color = "Actual")) +
+  geom_line(aes(y = pred, color = "Forecast")) +
+  scale_y_continuous(labels = scales::label_comma()) +
+  theme_minimal() +
+  labs(title = "U.S. Nuclear Electricity Generation, Forecast and Actual",
+       subtitle = "A trend-and-season forecast made in June 2019 ran too high from 2020 on,\nmissing by 3.8% on average",
+       x = "Month",
+       y = "Generation (GWh)",
+       color = NULL,
+       caption = "Source: U.S. Energy Information Administration, July 2019 to June 2024")
+```
+
+###
+
+This additive model assumes that the time series is the *sum* of a long-term trend, a seasonal component, and a residual, which implies that the magnitude of the seasonal component and the residuals does not vary over time. For small-scale solar, whose production has increased several times over since 2014 along with its seasonal swings, the book instead uses a *multiplicative* model, in which the time series is the *product* of the three components.
+
+### Exercise 15
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Decompose and forecast nuclear generation
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: decomposition-and-prediction-15
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Decompose and forecast nuclear generation In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+3c8a1f2 (HEAD -> main, origin/main) Decompose and forecast nuclear generation
+9e47b05 Initial commit
+```
+
+###
+
+Seasonal decomposition provides insight into the structure of a time series, and it works well for modeling and predicting a series with a steady trend, such as solar production. It was not very effective for nuclear production, whose trend broke in 2020.
+
+## Autoregression and ARIMA
+
+The first idea of autoregression is that the future will be like the past. In the time series you have looked at, there is a clear annual cycle, so if you are asked to make a prediction for next June, a good starting place would be last June.
+
+### Exercise 1
+
+Start a new chunk with a line plot over `date` of the *year-over-year* differences in `nuclear`: each month's `gwh` minus the `gwh` of the same month a year before. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: autoregression-and-arima-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk with a line plot over date of the year-over-year differences in nuclear: each month's gwh minus the gwh of the same month a year before. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-1-answer
+#| echo: true
+#| fig-alt: "Line chart of the year-over-year difference in gwh by date from 2002 to 2024. It zigzags around zero, mostly between about -5,000 and 5,000, with no seasonal pattern left."
+nuclear |>
+  mutate(diff = gwh - lag(gwh, 12)) |>
+  ggplot(aes(x = date, y = diff)) +
+  geom_line()
+```
+
+###
+
+The magnitudes of these differences are substantially smaller than the magnitudes of the original series, which suggests the second idea of autoregression: it might be easier to predict these differences, rather than the original values. The warning's 12 removed rows are the months of 2001, which have no year before them.
+
+### Exercise 2
+
+Replace the plot with code that creates `nuclear_ar` from `nuclear`, with the year-over-year differences in a column `diff` and the same differences shifted by 1, 2, and 3 months in columns `lag1`, `lag2`, and `lag3`. Drop the rows with missing values. Print `nuclear_ar`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-2
+#| echo: false
+learnr2::question(
+  "Replace the plot with code that creates nuclear_ar from nuclear, with the year-over-year differences in a column diff and the same differences shifted by 1, 2, and 3 months in columns lag1, lag2, and lag3. Drop the rows with missing values. Print nuclear_ar. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-2-answer
+#| echo: true
+nuclear_ar <- nuclear |>
+  mutate(diff = gwh - lag(gwh, 12),
+         lag1 = lag(diff, 1),
+         lag2 = lag(diff, 2),
+         lag3 = lag(diff, 3)) |>
+  drop_na()
+
+nuclear_ar
+```
+
+###
+
+These columns are *lagged*, or delayed: `lag1` in each row is the `diff` of the row before, 2,434 in the first row and again as `lag1` in the second. Each shift loses values at the beginning, so 12 + 3 = 15 months are gone and 267 remain.
+
+### Exercise 3
+
+Delete the line that prints `nuclear_ar`. Start a new chunk that computes the correlation of `diff` with each of `lag1`, `lag2`, and `lag3`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-3
+#| echo: false
+learnr2::question(
+  "Delete the line that prints nuclear_ar. Start a new chunk that computes the correlation of diff with each of lag1, lag2, and lag3. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-3-answer
+#| echo: true
+nuclear_ar |>
+  summarize(lag1 = cor(diff, lag1),
+            lag2 = cor(diff, lag2),
+            lag3 = cor(diff, lag3))
+```
+
+###
+
+These correlations are called lagged correlations or *autocorrelations*: the prefix "auto" indicates that we're taking the correlation of the series with itself. The correlation between `diff` and `lag1`, 0.562, is called *serial correlation* because it is the correlation between successive elements in the series.
+
+### Exercise 4
+
+These correlations are strong enough to suggest that they should help with prediction, so let's put them into a multiple regression. Replace the code with a linear model, `ar_fit`, that predicts `diff` from `lag1`, `lag2`, and `lag3`. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to two. Then show its R² and number of observations. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-4
+#| echo: false
+learnr2::question(
+  "These correlations are strong enough to suggest that they should help with prediction, so let's put them into a multiple regression. Replace the code with a linear model, ar_fit, that predicts diff from lag1, lag2, and lag3. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to two. Then show its R² and number of observations. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-4-answer
+#| echo: true
+ar_fit <- lm(diff ~ lag1 + lag2 + lag3, data = nuclear_ar)
+
+tidy(ar_fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 2, 2, 3, 2, 2))
+
+glance(ar_fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The model predicts each year-over-year difference as 0.58 times the one the month before, so a month that is up on the year tends to be followed by another. The p-values of `lag2` and `lag3`, 0.203 and 0.097, are not small, and both confidence intervals include zero, so the older lags add little.
+
+### Exercise 5
+
+The model's predictions for the past values it was fit to are *retrodictions*. Replace the table and the R² with the model's R² computed by hand: one minus the variance of `diff` minus the retrodictions, divided by the variance of `diff`. Keep the line that fits `ar_fit`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-5
+#| echo: false
+learnr2::question(
+  "The model's predictions for the past values it was fit to are retrodictions. Replace the table and the R² with the model's R² computed by hand: one minus the variance of diff minus the retrodictions, divided by the variance of diff. Keep the line that fits ar_fit. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-5-answer
+#| echo: true
+nuclear_ar |>
+  summarize(r_squared = 1 - var(diff - fitted(ar_fit)) / var(diff))
+```
+
+###
+
+The predictions are good in some places, but the $R^2$ value is only about 0.324, the same as the `r.squared` that the model reported, so there is room for improvement. One way to improve the predictions is to compute the residuals from this model and use another model to predict the residuals, which is the third idea of autoregression.
+
+### Exercise 6
+
+Suppose you check the predictions for the last few months, and see that they have been consistently too low. That suggests that the prediction for next month might also be too low, so you could revise it upward. The underlying assumption is that recent prediction errors predict future prediction errors.
+
+Replace the R² with code that creates `nuclear_ma`: `nuclear_ar` with the residuals of `ar_fit` in a column `resid`, and the residuals shifted by 1 and 6 months in columns `resid_lag1` and `resid_lag6`. Then fit a linear model, `ma_fit`, that predicts `resid` from `resid_lag1` and `resid_lag6`, and show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to two. Then show its R² and number of observations. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-6
+#| echo: false
+learnr2::question(
+  "Replace the R² with code that creates nuclear_ma: nuclear_ar with the residuals of ar_fit in a column resid, and the residuals shifted by 1 and 6 months in columns resid_lag1 and resid_lag6. Then fit a linear model, ma_fit, that predicts resid from resid_lag1 and resid_lag6, and show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to two. Then show its R² and number of observations. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-6-answer
+#| echo: true
+nuclear_ma <- nuclear_ar |>
+  mutate(resid = residuals(ar_fit),
+         resid_lag1 = lag(resid, 1),
+         resid_lag6 = lag(resid, 6))
+
+ma_fit <- lm(resid ~ resid_lag1 + resid_lag6, data = nuclear_ma)
+
+tidy(ma_fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 2, 2, 3, 2, 2))
+
+glance(ma_fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+This part of the model is called a *moving average*, and its $R^2$ of 0.0247 is quite small, so it looks like it won't help very much. But the p-value for the 6-month lag, 0.011, is small, which suggests that it contributes more information than we'd expect by chance.
+
+### Exercise 7
+
+Replace the table and the R² with the R² of the two models together. Predict each month's `diff` as the retrodiction from `ar_fit` plus the retrodiction from `ma_fit`, then compute one minus the variance of `diff` minus that prediction, divided by the variance of `diff`, leaving out missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-7
+#| echo: false
+learnr2::question(
+  "Replace the table and the R² with the R² of the two models together. Predict each month's diff as the retrodiction from ar_fit plus the retrodiction from ma_fit, then compute one minus the variance of diff minus that prediction, divided by the variance of diff, leaving out missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-7-answer
+#| echo: true
+nuclear_ma |>
+  mutate(pred_diff = fitted(ar_fit) + predict(ma_fit, pick(everything()))) |>
+  summarize(r_squared = 1 - var(diff - pred_diff, na.rm = TRUE) / var(diff))
+```
+
+###
+
+The $R^2$ value for the sum of the two models is about 0.336, which is just a little better than the result without the moving average adjustment, 0.324. Together, the seasonal difference, the autoregression, and the moving average make a model called *SARIMA*: S stands for seasonal, AR for autoregression, and MA for moving average.
+
+### Exercise 8
+
+SARIMA is one of a family of models called ARIMA, which are powerful and versatile tools for modeling time series data. Start a new chunk that uses base R's ARIMA function to fit the same model to all of `nuclear`'s `gwh`, and saves it as `arima_fit`. The model takes a seasonal difference with a period of 12 months and no other difference, autoregression on lags 1, 2, and 3, and a moving average on lags 1 and 6 only, with lags 2 to 5 fixed at zero. Show its coefficients as a formatted table, with their standard errors and 95% confidence intervals, rounded to two decimal places, leaving out the lags fixed at zero. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-8
+#| echo: false
+learnr2::question(
+  "SARIMA is one of a family of models called ARIMA, which are powerful and versatile tools for modeling time series data. Start a new chunk that uses base R's ARIMA function to fit the same model to all of nuclear's gwh, and saves it as arima_fit. The model takes a seasonal difference with a period of 12 months and no other difference, autoregression on lags 1, 2, and 3, and a moving average on lags 1 and 6 only, with lags 2 to 5 fixed at zero. Show its coefficients as a formatted table, with their standard errors and 95% confidence intervals, rounded to two decimal places, leaving out the lags fixed at zero. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-8-answer
+#| echo: true
+arima_fit <- nuclear |>
+  pull(gwh) |>
+  arima(order = c(3, 0, 6),
+        seasonal = list(order = c(0, 1, 0), period = 12),
+        fixed = c(NA, NA, NA, NA, 0, 0, 0, 0, NA))
+
+tidy(arima_fit, conf.int = TRUE) |>
+  filter(std.error > 0) |>
+  knitr::kable(digits = c(0, 2, 2, 2, 2))
+```
+
+###
+
+The order (3, 0, 6) asks for three autoregression lags, no differences between successive months, and six moving-average lags, of which only the first and the sixth are free. ARIMA fits all the parts at once, so its coefficients, 0.51 for the first lag and -0.57 for the sixth moving-average lag, differ from those of the two separate regressions.
+
+### Exercise 9
+
+Delete the lines that show the coefficient table. In the same chunk, compute the R² of `arima_fit`'s retrodictions, which are `gwh` minus the model's residuals. The first 21 retrodictions are not reliable, so leave out those months: one minus the variance of the remaining residuals, divided by the variance of the remaining `gwh`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-9
+#| echo: false
+learnr2::question(
+  "Delete the lines that show the coefficient table. In the same chunk, compute the R² of arima_fit's retrodictions, which are gwh minus the model's residuals. The first 21 retrodictions are not reliable, so leave out those months: one minus the variance of the remaining residuals, divided by the variance of the remaining gwh. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-9-answer
+#| echo: true
+nuclear |>
+  mutate(retrodiction = gwh - as.numeric(residuals(arima_fit))) |>
+  slice(-(1:21)) |>
+  summarize(r_squared = 1 - var(gwh - retrodiction) / var(gwh))
+```
+
+###
+
+The 21 unreliable months are the 12 lost to the year-over-year difference, 3 to the autoregression, and 6 to the moving average. The $R^2$ of about 0.867 is much higher than the 0.336 for the differences, because the model adds each predicted difference back to the value from a year before, and I, for *integrated*, names that step, which is analogous to integration in calculus.
+
+### Exercise 10
+
+Delete the lines that compute the R², so that the chunk only creates `arima_fit`. Start a new chunk that fits the same ARIMA model to the training series, the months before July 2019, and forecasts the next 60 months. Save the forecasts as `test`: the 60 months of `nuclear` from July 2019, with the forecast, its standard error, and the lower and upper ends of a 95% interval, the forecast minus and plus 1.96 standard errors. Print `test`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-10
+#| echo: false
+learnr2::question(
+  "Delete the lines that compute the R², so that the chunk only creates arima_fit. Start a new chunk that fits the same ARIMA model to the training series, the months before July 2019, and forecasts the next 60 months. Save the forecasts as test: the 60 months of nuclear from July 2019, with the forecast, its standard error, and the lower and upper ends of a 95% interval, the forecast minus and plus 1.96 standard errors. Print test. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-10-answer
+#| echo: true
+test <- nuclear |>
+  filter(date < "2019-07-01") |>
+  pull(gwh) |>
+  arima(order = c(3, 0, 6),
+        seasonal = list(order = c(0, 1, 0), period = 12),
+        fixed = c(NA, NA, NA, NA, 0, 0, 0, 0, NA)) |>
+  predict(n.ahead = 60) |>
+  map(as.numeric) |>
+  as_tibble() |>
+  bind_cols(nuclear |> filter(date >= "2019-07-01")) |>
+  relocate(date, gwh) |>
+  mutate(lower = pred - 1.96 * se,
+         upper = pred + 1.96 * se)
+
+test
+```
+
+###
+
+The standard error of the first forecast, for July 2019, is 1,812 GWh, and it grows with every month ahead, since each forecast builds on the forecasts before it. By June 2024 it is 5,362 GWh, so the 95% interval is more than 20,000 GWh wide.
+
+### Exercise 11
+
+Delete the line that prints `test`. Start a new chunk that computes the MAPE of the forecast and the proportion of the 60 months whose actual `gwh` falls inside the 95% interval. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: autoregression-and-arima-11
+#| echo: false
+learnr2::question(
+  "Delete the line that prints test. Start a new chunk that computes the MAPE of the forecast and the proportion of the 60 months whose actual gwh falls inside the 95% interval. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-11-answer
+#| echo: true
+test |>
+  summarize(mape = mean(abs(pred - gwh) / gwh) * 100,
+            inside = mean(gwh >= lower & gwh <= upper))
+```
+
+###
+
+The predictions are off by 3.38% on average, somewhat better than the results from seasonal decomposition, 3.81%. All 60 actual values fall inside the 95% interval.
+
+### Exercise 12
+
+Replace the code with a line plot over `date` of the actual `gwh` and the forecast, in two colors, with the 95% interval as a shaded band behind them. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: autoregression-and-arima-12
+#| echo: false
+learnr2::question(
+  "Replace the code with a line plot over date of the actual gwh and the forecast, in two colors, with the 95% interval as a shaded band behind them. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-12-answer
+#| echo: true
+#| fig-alt: "Line chart of actual and forecast gwh by date from July 2019 to June 2024, over a gray band for the 95% interval that widens with time. After the first year the forecast repeats the same seasonal pattern each year, and the actual line runs a little below it but stays inside the band."
+test |>
+  ggplot(aes(x = date)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), fill = "gray85") +
+  geom_line(aes(y = gwh, color = "Actual")) +
+  geom_line(aes(y = pred, color = "Forecast"))
+```
+
+###
+
+After the first year, the forecast repeats the same 12 months every year, because the predicted year-over-year differences shrink to zero. The band keeps widening, so the forecast says less and less about the later years.
+
+### Exercise 13
+
+Improve the plot. Label the y-axis values with commas. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the source. Remove the legend's title. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: autoregression-and-arima-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Label the y-axis values with commas. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the source. Remove the legend's title. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: autoregression-and-arima-13-answer
+#| echo: true
+#| fig-alt: "Line chart of actual and ARIMA forecast U.S. nuclear generation in GWh by month, July 2019 to June 2024, over a gray 95% interval band. An ARIMA forecast made in June 2019 missed by 3.4% on average, and every month fell inside its 95% interval."
+test |>
+  ggplot(aes(x = date)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), fill = "gray85") +
+  geom_line(aes(y = gwh, color = "Actual")) +
+  geom_line(aes(y = pred, color = "Forecast")) +
+  scale_y_continuous(labels = scales::label_comma()) +
+  theme_minimal() +
+  labs(title = "U.S. Nuclear Electricity Generation, ARIMA Forecast and Actual",
+       subtitle = "An ARIMA forecast made in June 2019 missed by 3.4% on average,\nand every month fell inside its 95% interval",
+       x = "Month",
+       y = "Generation (GWh)",
+       color = NULL,
+       caption = "Source: U.S. Energy Information Administration, July 2019 to June 2024")
+```
+
+###
+
+ARIMA is more versatile than seasonal decomposition, and can often make better predictions. In this time series, the autocorrelations are not especially strong, so the advantage of ARIMA is modest.
+
+## Summary
+
+This tutorial covered [Chapter 12: Time Series Analysis](https://allendowney.github.io/ThinkStats/chap12.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to decompose a time series into a long-term trend, a repeated seasonal component, and a residual, how to fit and forecast the trend with linear regression, and how to model and forecast the series with autoregression and an ARIMA model, using monthly electricity generation from nuclear reactors in the United States from 2001 to 2024.
+
+For much more on decomposition, ARIMA, and forecasting in R, read [*Forecasting: Principles and Practice*](https://otexts.com/fpp3/) by Rob J Hyndman and George Athanasopoulos, free online. For the latest monthly electricity data, visit the U.S. Energy Information Administration's [electricity data browser](https://www.eia.gov/electricity/data/browser/).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your decomposition plot and your two forecast plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your decomposition plot and your two forecast plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/time-series-analysis/blob/main/analysis.qmd
+```
+
+###
+
+A *training series* is the part of a time series used to fit a model, and a *test series* is the part used to check the accuracy of its predictions. Holding back the last five years is what let you see that both models, fit to data through June 2019, forecast too much nuclear generation after 2020.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/time-series-analysis/
+```
+
+###
+
+The EIA adds a month to its data every month, so a fresh download from its data browser would extend the series past June 2024. Refitting both models to the longer series, and testing them on the most recent five years, is how a forecaster would keep checking them.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "time-series-analysis")
+```
