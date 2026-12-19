@@ -18,6 +18,14 @@ using AI, and submit evidence of each step.
   the NSFG, codebook validation, data cleaning, unit transformation,
   mean, variance, and standard deviation
 
+- **Distributions** (distributions): Chapter 2 — frequency tables, mode,
+  skew, outliers, effect size, pooled standard deviation, Cohen's effect
+  size
+
+- **Probability Mass Functions** (probability-mass-functions): Chapter 3
+  — PMFs, normalizing, the mean and variance of a PMF, the class size
+  paradox, comparing first babies and others
+
 ## Running Tutorials
 
 To run a tutorial, use:

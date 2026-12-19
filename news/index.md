@@ -2,6 +2,11 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 3, *Probability Mass Functions*
+  (`probability-mass-functions`).
+
+- Added the tutorial for Chapter 2, *Distributions* (`distributions`).
+
 - Added the tutorial for Chapter 1, *Exploratory Data Analysis*
   (`exploratory- data-analysis`), the package’s reference tutorial, with
   `nsfg_preg.csv`, the extract of the National Survey of Family Growth

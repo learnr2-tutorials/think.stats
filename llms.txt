@@ -75,6 +75,19 @@ Each is listed here when it is added.
   hiding in the birth weights; then converting ages from centiyears,
   combining pounds and ounces, and summarizing 9,038 birth weights with
   the mean, variance, and standard deviation.
+- *Distributions* (“distributions”). Chapter 2: frequency tables and bar
+  charts of the NSFG’s live births, building to the discovery that
+  respondents round birth weights to whole pounds and that 39 weeks is
+  by far the most common pregnancy length, with outliers on both sides;
+  then comparing first babies with others, who turn out to arrive only
+  13 hours later on average, a Cohen’s effect size of 0.029.
+- *Probability Mass Functions* (“probability-mass-functions”). Chapter
+  3: turning counts into probabilities and summarizing a PMF with its
+  mean, variance, and mode. One topic finds the class size paradox: the
+  average class has 24 students, but students see an average of 29. The
+  other compares the PMFs of pregnancy length for first babies and
+  others, who turn out to be less likely to arrive in week 39 and more
+  likely in weeks 41 and 42.
 
 # 
 
