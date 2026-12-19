@@ -35,6 +35,10 @@ using AI, and submit evidence of each step.
   goals; normal and lognormal models of pumpkin, birth, and adult
   weights
 
+- **Probability Density Functions** (probability-density-functions):
+  Chapter 6 — probability density, area under a PDF, the exponential
+  PDF, kernel density estimation, the distribution framework
+
 - **Relationships Between Variables** (relationships): Chapter 7 —
   scatter plots, overplotting and jittering, decile plots, standard
   scores, Pearson correlation, correlation matrices, rank (Spearman)

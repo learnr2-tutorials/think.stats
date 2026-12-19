@@ -103,6 +103,14 @@ Each is listed here when it is added.
   second; then simulated pumpkins, NSFG birth weights (normal, which
   misses the lightest babies), and BRFSS adult weights, which turn out
   to be lognormal.
+- *Probability Density Functions* (“probability-density-functions”).
+  Chapter 6: probability densities, kernel density estimation, and the
+  conversions between PMFs, CDFs, and PDFs. The first topic finds
+  probabilities as areas under a normal model of NSFG birth weights and
+  discovers that 61% of babies weigh 6 to 8 pounds where the model
+  expects 57%; the second builds a kernel density estimate by hand, then
+  shows that the intervals between 44 births in one Brisbane hospital
+  follow an exponential model.
 - *Relationships Between Variables* (“relationships”). Chapter 7:
   scatter plots, decile plots, and correlation, using the NLSY97. The
   first topic cleans the survey’s missing-data codes and builds a
