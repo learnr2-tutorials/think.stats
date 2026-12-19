@@ -2,6 +2,9 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 9, *Hypothesis Testing*
+  (`hypothesis- testing`).
+
 - Added the tutorial for Chapter 8, *Estimation* (`estimation`), with
   the raw Palmer penguins data (`penguins_raw.csv`).
 

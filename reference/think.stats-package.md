@@ -49,6 +49,10 @@ using AI, and submit evidence of each step.
   sampling distributions, parametric resampling, standard error,
   confidence intervals, sources of error
 
+- **Hypothesis Testing** (hypothesis-testing): Chapter 9 — test
+  statistics, null hypotheses, permutation, p-values, statistical
+  significance, the chi-squared statistic
+
 ## Running Tutorials
 
 To run a tutorial, use:
