@@ -53,6 +53,10 @@ using AI, and submit evidence of each step.
   statistics, null hypotheses, permutation, p-values, statistical
   significance, the chi-squared statistic
 
+- **Multiple Regression** (multiple-regression): Chapter 11 — multiple
+  regression, coefficients and R-squared, correlated explanatory
+  variables, logistic regression, control variables, quadratic terms
+
 ## Running Tutorials
 
 To run a tutorial, use:

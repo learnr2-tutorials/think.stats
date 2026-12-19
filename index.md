@@ -133,3 +133,10 @@ Each is listed here when it is added.
   the second tests standard deviations, a correlation and a possibly
   crooked die, finding that the die’s p-value is 0.13 with one test
   statistic and 0.04 with the chi-squared statistic.
+- *Multiple Regression* (“multiple-regression”). Chapter 11: fitting
+  linear models with several explanatory variables to Adélie penguin
+  measurements, finding that correlated predictors add less R² than
+  their sum, then logistic regression to predict a penguin’s sex from
+  its body mass and culmen length; with the NSFG, using mother’s age as
+  a control variable shrinks the gap between first babies and others
+  from 0.125 to 0.05 pounds, no longer statistically significant.
