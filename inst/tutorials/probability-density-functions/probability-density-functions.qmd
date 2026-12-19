@@ -1,0 +1,1145 @@
+---
+title: "Probability Density Functions"
+subtitle: "Finding probabilities as areas under a normal density, estimating densities from data, and checking an exponential model of the times between births."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 6
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+boom <- read_csv("data/babyboom.csv", show_col_types = FALSE)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 6: Probability Density Functions](https://allendowney.github.io/ThinkStats/chap06.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn what a probability density is, how the area under a probability density function (PDF) gives a probability, how kernel density estimation (KDE) estimates a PDF from data, and how PMFs, CDFs, and PDFs convert from one to another.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `probability-density-functions`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Probability Density Functions"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named probability-density-functions. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Probability Density Functions\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+The binomial and Poisson distributions are *discrete*, which means that the outcomes have to be distinct or separate elements, like an integer number of hits and misses, or goals scored. In a discrete distribution, each outcome is associated with a probability mass.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+The exponential and normal distribution are *continuous*, which means the outcomes can be at any point in a range of possible values. In a continuous distribution, each outcome is associated with a *probability density*.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `probability-density-functions` repo. Download `nsfg_preg.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/nsfg_preg.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the probability-density-functions repo. Download nsfg_preg.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+nsfg_preg.csv
+```
+
+###
+
+`nsfg_preg.csv` is the file the Exploratory Data Analysis tutorial used: 13 variables for all 13,593 pregnancies in the pregnancy file of the 2002 National Survey of Family Growth (NSFG). This tutorial uses the birth weights, which the survey records in two columns, pounds and ounces.
+
+## Probability density
+
+In the author's opinion, CDFs are usually the best way to compare data to a model. But for audiences that are not familiar with CDFs, there is one more option: probability density functions.
+
+### Exercise 1
+
+Add a chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-1-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+These are the raw codes, so `birthwgt_lb` and `birthwgt_oz` still hold the special codes 97, 98, and 99, and `birthwgt_lb` still has its one baby of 51 pounds. The first baby weighed 8 pounds 13 ounces.
+
+### Exercise 2
+
+Replace the line that prints `preg` with code that creates a tibble named `preg_clean` from `preg`, cleaned as in Chapter 1, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then print `preg_clean`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-2
+#| echo: false
+learnr2::question(
+  "Replace the line that prints preg with code that creates a tibble named preg_clean from preg, cleaned as in Chapter 1, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then print preg_clean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-2-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+preg_clean
+```
+
+###
+
+A quantity is *continuous* if it can have any value in a range on the number line. Most things we measure in the world -- like weight, distance, and time -- are continuous, and birth weight is one, even though the survey records it only to the nearest ounce.
+
+### Exercise 3
+
+Delete the line that prints `preg_clean`, so that the chunk only reads and cleans the data. Start a new chunk that keeps the known values of `totalwgt_lb`, drops the lightest 1% and the heaviest 1% of them, and then calculates the number of weights left, their mean, and their standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-3
+#| echo: false
+learnr2::question(
+  "Delete the line that prints preg_clean, so that the chunk only reads and cleans the data. Start a new chunk that keeps the known values of totalwgt_lb, drops the lightest 1% and the heaviest 1% of them, and then calculates the number of weights left, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-3-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  filter(between(totalwgt_lb, quantile(totalwgt_lb, 0.01), quantile(totalwgt_lb, 0.99))) |>
+  summarize(n = n(), mean = mean(totalwgt_lb), sd = sd(totalwgt_lb))
+```
+
+###
+
+These are the mean and standard deviation of the normal model of birth weights from the previous chapter, 7.28 and 1.24 pounds. As we saw in the previous chapter, the normal model fits the data well except in the range of the lightest babies.
+
+### Exercise 4
+
+We'll start with the *probability density function* (PDF) of the normal distribution, which computes the density for each quantity, given the mean and standard deviation. Replace the code in that chunk with a plot of the density of a normal distribution with a mean of 7.28 and a standard deviation of 1.24, for weights from 2.32 to 12.24 pounds, four standard deviations either side of the mean. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: probability-density-4
+#| echo: false
+learnr2::question(
+  "We'll start with the probability density function (PDF) of the normal distribution, which computes the density for each quantity, given the mean and standard deviation. Replace the code in that chunk with a plot of the density of a normal distribution with a mean of 7.28 and a standard deviation of 1.24, for weights from 2.32 to 12.24 pounds, four standard deviations either side of the mean. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-4-answer
+#| echo: true
+#| fig-alt: "Line plot of the normal density with mean 7.28 and standard deviation 1.24, from about 2.3 to 12.2 on the x-axis. It is a symmetric bell curve that peaks at about 0.32 at 7.28 and falls to nearly 0 at both ends."
+ggplot() +
+  geom_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), xlim = c(2.32, 12.24))
+```
+
+###
+
+The result looks like a bell curve, which is characteristic of the normal distribution. The curve is highest at the mean, 7.28 pounds, where it reaches about 0.32.
+
+### Exercise 5
+
+Replace the code in that chunk so that it calculates the density of the same normal distribution at its mean, 7.28 pounds. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the density of the same normal distribution at its mean, 7.28 pounds. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-5-answer
+#| echo: true
+dnorm(7.28, mean = 7.28, sd = 1.24)
+```
+
+###
+
+By itself, a probability density doesn't mean much -- most importantly, it is *not* a probability. It would be incorrect to say that the probability is 32% that a randomly-chosen birth weight equals 7.28 pounds.
+
+### Exercise 6
+
+In fact, the probability that a birth weight is truly, exactly, and precisely equal to 7.28 pounds -- or any other specific value -- is zero. However, we can use the probability densities to compute the probability that an outcome falls in an interval between two values, by computing the area under the curve.
+
+Replace the code in that chunk so that it integrates the same normal density numerically from 0 to 8.5 pounds, to find the area under the curve. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-6
+#| echo: false
+learnr2::question(
+  "In fact, the probability that a birth weight is truly, exactly, and precisely equal to 7.28 pounds -- or any other specific value -- is zero. However, we can use the probability densities to compute the probability that an outcome falls in an interval between two values, by computing the area under the curve. Replace the code in that chunk so that it integrates the same normal density numerically from 0 to 8.5 pounds, to find the area under the curve. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-6-answer
+#| echo: true
+integrate(dnorm, lower = 0, upper = 8.5, mean = 7.28, sd = 1.24)
+```
+
+###
+
+If we start from 0 -- or any value far below the mean -- the area is the fraction of birth weights less than or equal to 8.5 pounds: 0.837 under this model. If we extend the interval from negative infinity to positive infinity, the total area is exactly 1.
+
+### Exercise 7
+
+The fraction less than or equal to a given value is the definition of the CDF. Replace the code in that chunk so that it calculates the CDF of the same normal distribution at 8.5 pounds. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-7
+#| echo: false
+learnr2::question(
+  "The fraction less than or equal to a given value is the definition of the CDF. Replace the code in that chunk so that it calculates the CDF of the same normal distribution at 8.5 pounds. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-7-answer
+#| echo: true
+pnorm(8.5, mean = 7.28, sd = 1.24)
+```
+
+###
+
+The CDF gives 0.8374105, the same as the area under the density curve, so the CDF is the area under the curve of the PDF. If you know calculus, another way to say the same thing is that the CDF is the integral of the PDF.
+
+### Exercise 8
+
+Replace the code in that chunk so that it uses the CDF of the same normal distribution to calculate the fraction of birth weights between 6 and 8 pounds: the fraction less than 8, minus the fraction less than 6. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it uses the CDF of the same normal distribution to calculate the fraction of birth weights between 6 and 8 pounds: the fraction less than 8, minus the fraction less than 6. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-8-answer
+#| echo: true
+pnorm(8, mean = 7.28, sd = 1.24) - pnorm(6, mean = 7.28, sd = 1.24)
+```
+
+###
+
+Under the normal model, 56.8% of birth weights are between 6 and 8 pounds, the area under the density curve between those two values. Two values of the CDF replace an integral for any interval.
+
+### Exercise 9
+
+Replace the code in that chunk so that it calculates the fraction of the known values of `totalwgt_lb` that are between 6 and 8 pounds. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the fraction of the known values of totalwgt_lb that are between 6 and 8 pounds. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-9-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(between_6_and_8 = mean(between(totalwgt_lb, 6, 8)))
+```
+
+###
+
+61.0% of the 9,038 babies weighed between 6 and 8 pounds, 4.2 percentage points more than the model's 56.8%. The data are more concentrated in the middle than the normal model expects.
+
+### Exercise 10
+
+To get your head around probability density, it might help to see another example. In the previous chapter, the book used an exponential distribution to model the time until the first goal in a hockey game.
+
+Replace the code in that chunk with a tibble of two numbers for an exponential distribution with a rate of 6 goals per game: its density at 0 games, and the probability of a goal during the first minute of a 60-minute game. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: probability-density-10
+#| echo: false
+learnr2::question(
+  "To get your head around probability density, it might help to see another example. In the previous chapter, the book used an exponential distribution to model the time until the first goal in a hockey game. Replace the code in that chunk with a tibble of two numbers for an exponential distribution with a rate of 6 goals per game: its density at 0 games, and the probability of a goal during the first minute of a 60-minute game. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-10-answer
+#| echo: true
+tibble(density_at_0 = dexp(0, rate = 6),
+       first_minute = pexp(1 / 60, rate = 6))
+```
+
+###
+
+A density of 6 is greater than 1, which is a reminder that a probability density is not a probability. But the area under a density curve is a probability, so it should never be greater than 1: the area from 0 to one minute, 1/60 of a game, is 0.0952.
+
+### Exercise 11
+
+Replace the code in that chunk with a plot of the normal density with a mean of 7.28 and a standard deviation of 1.24, for weights from 2.32 to 12.24 pounds, with the area under the curve between 6 and 8 pounds shaded. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: probability-density-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of the normal density with a mean of 7.28 and a standard deviation of 1.24, for weights from 2.32 to 12.24 pounds, with the area under the curve between 6 and 8 pounds shaded. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-11-answer
+#| echo: true
+#| fig-alt: "Line plot of the normal density with mean 7.28 and standard deviation 1.24, a bell curve that peaks at about 0.32, with the area under the curve between 6 and 8 on the x-axis shaded gray."
+ggplot() +
+  geom_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), xlim = c(2.32, 12.24)) +
+  stat_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), xlim = c(6, 8),
+                geom = "area", alpha = 0.4)
+```
+
+###
+
+In summary, if we evaluate a PDF, the result is a probability density -- which is not a probability. However, if we compute the area under the PDF, the result is the probability that a quantity falls in an interval, here the 56.8% of the area that is shaded.
+
+### Exercise 12
+
+Improve the plot. Put a tick at every pound on the x-axis, and drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, and a caption giving the number of babies and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: probability-density-12
+#| echo: false
+learnr2::question(
+  "Improve the plot. Put a tick at every pound on the x-axis, and drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, and a caption giving the number of babies and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: probability-density-12-answer
+#| echo: true
+#| fig-alt: "Normal density curve for birth weight in pounds, from about 2 to 12 pounds, with the area between 6 and 8 pounds shaded. The model puts 57% of babies between 6 and 8 pounds, but 61% of the NSFG babies weighed that much."
+ggplot() +
+  geom_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), xlim = c(2.32, 12.24)) +
+  stat_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), xlim = c(6, 8),
+                geom = "area", alpha = 0.4) +
+  scale_x_continuous(breaks = 3:12) +
+  theme_minimal() +
+  theme(axis.text.y = element_blank()) +
+  labs(title = "A Normal Model of Birth Weights",
+       subtitle = "The model puts 57% of babies between 6 and 8 pounds,\nbut 61% of the NSFG babies weighed that much",
+       x = "Birth Weight (pounds)",
+       y = NULL,
+       caption = "Normal model fitted to 9,038 live births with a known weight\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+The plot has no y-axis labels because the height of a density curve is not a probability: only an area under it is. The shaded area is the model's probability that a birth weight falls between 6 and 8 pounds, and the data put more babies there than the model does.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Compute probabilities from the normal density
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: probability-density-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Compute probabilities from the normal density In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+4b7e2d1 (HEAD -> main, origin/main) Compute probabilities from the normal density
+c19a3f8 Initial commit
+```
+
+###
+
+A *probability density function* (PDF) shows how density (not probability) is spread across the values of a continuous variable. The area under the PDF within an interval gives the probability that the variable falls in that interval range.
+
+## Kernel density estimation
+
+It is a common error to compare the PMF of a sample with the PDF of a theoretical model. For example, suppose we want to compare the distribution of birth weights to a normal model.
+
+### Exercise 1
+
+Start a new chunk that plots the PMF of the known values of `totalwgt_lb` as a line: the proportion of babies at each distinct weight. Add the density of the normal distribution with a mean of 7.28 and a standard deviation of 1.24 as a dashed line on the same axes. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that plots the PMF of the known values of totalwgt_lb as a line: the proportion of babies at each distinct weight. Add the density of the normal distribution with a mean of 7.28 and a standard deviation of 1.24 as a dashed line on the same axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-1-answer
+#| echo: true
+#| fig-alt: "Line plot of the proportion of babies at each birth weight, from 0 to about 15 pounds, with a dashed normal density curve. The dashed curve peaks at about 0.32, while the jagged PMF of the data never rises above about 0.03."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  count(totalwgt_lb) |>
+  mutate(prob = n / sum(n)) |>
+  ggplot(aes(x = totalwgt_lb, y = prob)) +
+  geom_line() +
+  geom_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), linetype = "dashed")
+```
+
+###
+
+A PMF contains probability masses and a PDF contains probability densities, so we can't compare them, and we shouldn't plot them on the same axes. The PMF is also noisy, jumping around among its 184 distinct weights, the most common of which holds only 3.3% of the babies.
+
+### Exercise 2
+
+Instead of using the model to make a PMF, we can use the data to make a PDF. To show how that works, we'll start with a small sample of the data.
+
+Replace the code in that chunk so that it sets the random seed to 3, draws a random sample of 10 of the known values of `totalwgt_lb`, and prints them. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-2
+#| echo: false
+learnr2::question(
+  "Instead of using the model to make a PMF, we can use the data to make a PDF. To show how that works, we'll start with a small sample of the data. Replace the code in that chunk so that it sets the random seed to 3, draws a random sample of 10 of the known values of totalwgt_lb, and prints them. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-2-answer
+#| echo: true
+set.seed(3)
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  slice_sample(n = 10) |>
+  select(totalwgt_lb)
+```
+
+###
+
+The PMF of this sample treats the data as if it is discrete, so each probability mass, 1/10, is stacked up on a single point. Two of the ten babies weighed exactly 7 pounds, so that point gets 2/10.
+
+### Exercise 3
+
+But birth weight is actually continuous, so the quantities between the measurements are also possible. Replace the printing in that chunk with a plot of 10 curves, one for each sampled baby: the density of a normal distribution with the baby's weight as its mean and a standard deviation of 0.75 pounds, divided by 10, for weights from 2 to 12 pounds. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-3
+#| echo: false
+learnr2::question(
+  "But birth weight is actually continuous, so the quantities between the measurements are also possible. Replace the printing in that chunk with a plot of 10 curves, one for each sampled baby: the density of a normal distribution with the baby's weight as its mean and a standard deviation of 0.75 pounds, divided by 10, for weights from 2 to 12 pounds. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-3-answer
+#| echo: true
+#| fig-alt: "Line plot of small bell curves, one for each of 10 sampled birth weights, all the same height, about 0.053, with centers from about 5.4 to 8.2 pounds on an x-axis from 2 to 12."
+set.seed(3)
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  slice_sample(n = 10) |>
+  mutate(baby = row_number()) |>
+  cross_join(tibble(weight = seq(2, 12, by = 0.05))) |>
+  mutate(density = dnorm(weight, mean = totalwgt_lb, sd = 0.75) / 10) |>
+  ggplot(aes(x = weight, y = density, group = baby)) +
+  geom_line()
+```
+
+###
+
+We can represent that possibility by replacing each discrete probability mass with a continuous probability density. Each curve has an area of 1/10, and the two curves centered at 7 pounds lie exactly on top of each other, so only nine are visible.
+
+### Exercise 4
+
+Change the plot so that the 10 curves are stacked as filled areas, one on top of another, each a different color, with no legend. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-4
+#| echo: false
+learnr2::question(
+  "Change the plot so that the 10 curves are stacked as filled areas, one on top of another, each a different color, with no legend. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-4-answer
+#| echo: true
+#| fig-alt: "Stacked area chart of 10 small bell curves in different colors, one for each sampled birth weight. Together they form a single smooth hump from about 3.5 to 10 pounds whose top edge peaks at about 0.37 just below 7 pounds."
+set.seed(3)
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  slice_sample(n = 10) |>
+  mutate(baby = row_number()) |>
+  cross_join(tibble(weight = seq(2, 12, by = 0.05))) |>
+  mutate(density = dnorm(weight, mean = totalwgt_lb, sd = 0.75) / 10) |>
+  ggplot(aes(x = weight, y = density, fill = factor(baby))) +
+  geom_area(color = "white", show.legend = FALSE)
+```
+
+###
+
+When we add up the probability densities for each data point, the result is an estimate of the probability density for the whole sample. This process is called *kernel density estimation* or KDE, and here its top edge peaks at about 0.37.
+
+### Exercise 5
+
+In this context, a "kernel" is one of the small density functions we added up. Because the kernels we used are normal distributions -- also known as Gaussians -- we could say more specifically that we computed a Gaussian KDE.
+
+Replace the code in that chunk with a plot of a kernel density estimate of all the known values of `totalwgt_lb`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-5
+#| echo: false
+learnr2::question(
+  "In this context, a \"kernel\" is one of the small density functions we added up. Because the kernels we used are normal distributions -- also known as Gaussians -- we could say more specifically that we computed a Gaussian KDE. Replace the code in that chunk with a plot of a kernel density estimate of all the known values of totalwgt_lb. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-5-answer
+#| echo: true
+#| fig-alt: "Density plot of totalwgt_lb from 0 to about 15 pounds. It peaks at about 0.35 near 7.4 pounds, with a shoulder near 6.5 pounds and a long, bumpy tail to the left."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  ggplot(aes(x = totalwgt_lb)) +
+  geom_density()
+```
+
+###
+
+R's density estimate also uses Gaussian kernels, but it chooses their standard deviation, called the *bandwidth*, from the data: 0.18 pounds for these 9,038 babies, against the 0.75 we used for 10. A narrow bandwidth lets the curve follow the data closely, with a shoulder near 6.5 pounds and a long, bumpy tail on the left.
+
+### Exercise 6
+
+Add the density of the normal distribution with a mean of 7.28 and a standard deviation of 1.24 to the plot, as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-6
+#| echo: false
+learnr2::question(
+  "Add the density of the normal distribution with a mean of 7.28 and a standard deviation of 1.24 to the plot, as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-6-answer
+#| echo: true
+#| fig-alt: "Density plot of totalwgt_lb with a dashed normal density curve. The estimate from the data peaks higher than the normal curve, at about 0.35 against 0.32, and lies above it in the left tail, below about 5 pounds."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  ggplot(aes(x = totalwgt_lb)) +
+  geom_density() +
+  geom_function(fun = dnorm, args = list(mean = 7.28, sd = 1.24), linetype = "dashed")
+```
+
+###
+
+Kernel density estimation makes it possible to compare the distribution of a dataset to a theoretical model, and for some audiences, this is a good way to visualize the comparison. The estimate rises above the model at the peak, 0.35 against 0.32, where 61% of the babies weighed 6 to 8 pounds, and again in the tail of light babies.
+
+### Exercise 7
+
+At this point we have a complete set of ways to represent distributions: PMFs, CDFs, and PDFs. To demonstrate the transitions from one to another, we'll use a new dataset that "contains the time of birth, sex, and birth weight for each of 44 babies born in one 24-hour period at a Brisbane, Australia, hospital," according to the description.
+
+Download `babyboom.csv` into your `data` directory from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/babyboom.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-7
+#| echo: false
+learnr2::question(
+  "At this point we have a complete set of ways to represent distributions: PMFs, CDFs, and PDFs. To demonstrate the transitions from one to another, we'll use a new dataset that \"contains the time of birth, sex, and birth weight for each of 44 babies born in one 24-hour period at a Brisbane, Australia, hospital,\" according to the description. Download babyboom.csv into your data directory from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/babyboom.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+babyboom.csv  nsfg_preg.csv
+```
+
+###
+
+According to the dataset's description, "Forty-four babies -- a new record -- were born in one 24-hour period at the Mater Mothers' Hospital in Brisbane, Queensland, Australia, on December 18, 1997." Peter K. Dunn published the data, from a story in the Brisbane newspaper *The Sunday Mail*, in the *Journal of Statistics Education* in 1999.
+
+### Exercise 8
+
+Start a new chunk that reads `data/babyboom.csv` into a tibble named `boom`, keeping the message about column types out of the rendered page, and prints `boom`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-8
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/babyboom.csv into a tibble named boom, keeping the message about column types out of the rendered page, and prints boom. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-8-answer
+#| echo: true
+boom <- read_csv("data/babyboom.csv", show_col_types = FALSE)
+
+boom
+```
+
+###
+
+`time` is the time of birth on the 24-hour clock, so the second baby, at 104, was born at 1:04 in the morning. The `minutes` column records "the number of minutes since midnight for each birth," 64 for that baby, and `sex` is 1 for a girl and 2 for a boy.
+
+### Exercise 9
+
+Delete the line that prints `boom`, so that the chunk only reads the data. Start a new chunk that computes the interval in minutes between each birth and the one before it, and then calculates the number of births, the number of intervals, and the mean interval. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-9
+#| echo: false
+learnr2::question(
+  "Delete the line that prints boom, so that the chunk only reads the data. Start a new chunk that computes the interval in minutes between each birth and the one before it, and then calculates the number of births, the number of intervals, and the mean interval. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-9-answer
+#| echo: true
+boom |>
+  mutate(interval = minutes - lag(minutes)) |>
+  summarize(births = n(),
+            intervals = sum(!is.na(interval)),
+            mean_interval = mean(interval, na.rm = TRUE))
+```
+
+###
+
+If births happen with equal probability during any minute of the day, we expect these intervals to follow an exponential distribution. In reality, that assumption is not precisely true, but the exponential distribution might still be a good model for these 43 intervals, which average 33.3 minutes.
+
+### Exercise 10
+
+Replace the summary in that chunk so that it makes the PMF of the intervals, with the probability of each distinct interval in a column named `prob`, and then adds two more columns: `cdf`, the cumulative sum of the probabilities, and `prob_again`, which recovers each probability from the CDF as the difference between its cumulative probability and the one before it. Print every row. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-10
+#| echo: false
+learnr2::question(
+  "Replace the summary in that chunk so that it makes the PMF of the intervals, with the probability of each distinct interval in a column named prob, and then adds two more columns: cdf, the cumulative sum of the probabilities, and prob_again, which recovers each probability from the CDF as the difference between its cumulative probability and the one before it. Print every row. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-10-answer
+#| echo: true
+boom |>
+  mutate(interval = minutes - lag(minutes)) |>
+  drop_na(interval) |>
+  count(interval) |>
+  mutate(prob = n / sum(n),
+         cdf = cumsum(prob),
+         prob_again = cdf - lag(cdf, default = 0)) |>
+  print(n = Inf)
+```
+
+###
+
+The PMF and CDF are equivalent in the sense that if we are given either one, we can compute the other, and `prob_again` matches `prob` in all 30 rows. The book's distribution framework, below, shows the three representations and the transitions from one to another:
+
+![](images/fig-distribution_framework.png){width=70% fig-alt="Diagram of four boxes: a discrete CDF and a continuous CDF on the top row, labeled cumulative, and a PMF and a PDF on the bottom row, labeled not cumulative. Arrows show cumsum from PMF to discrete CDF and diff back, interpolate from discrete to continuous CDF and discretize back, differentiate from continuous CDF to PDF and integrate back, and KDE from PMF to PDF and discretize back."}
+
+### Exercise 11
+
+Replace the code in that chunk with a plot of a kernel density estimate of the intervals. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of a kernel density estimate of the intervals. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-11-answer
+#| echo: true
+#| fig-alt: "Density plot of the intervals between births, from 1 to 157 minutes. The curve starts at about 0.010 at 1 minute, peaks at about 0.017 near 18 minutes, falls to nearly 0 by 100 minutes, and rises slightly again at 157."
+boom |>
+  mutate(interval = minutes - lag(minutes)) |>
+  drop_na(interval) |>
+  ggplot(aes(x = interval)) +
+  geom_density()
+```
+
+###
+
+KDE turns the 43 intervals into a smooth density, and this one peaks near 18 minutes. An exponential density is highest at 0, so with only 43 intervals the smoothing hides whether the shortest intervals are really the most common.
+
+### Exercise 12
+
+A PDF is the derivative of a continuous CDF, and a CDF is the integral of a PDF. The CDF of an exponential distribution with rate `lambda` is `1 - exp(-lambda * x)`.
+
+Replace the code in that chunk with R's symbolic derivative of that CDF with respect to `x`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: kernel-density-estimation-12
+#| echo: false
+learnr2::question(
+  "A PDF is the derivative of a continuous CDF, and a CDF is the integral of a PDF. The CDF of an exponential distribution with rate lambda is 1 - exp(-lambda * x). Replace the code in that chunk with R's symbolic derivative of that CDF with respect to x. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-12-answer
+#| echo: true
+D(quote(1 - exp(-lambda * x)), "x")
+```
+
+###
+
+The derivative is the exponential PDF, which equals `lambda` at 0, its highest point: 1/33.3, or 0.030, for these births. And if we integrate the result, we get the CDF back -- although we lose the constant of integration in the process.
+
+### Exercise 13
+
+To see whether the data follow an exponential model, we can make an exponential CDF with the same mean as the data. Replace the code in that chunk with a plot of the CDF of the intervals, with the CDF of an exponential distribution with a mean of 33.3 minutes as a dashed line on the same axes. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-13
+#| echo: false
+learnr2::question(
+  "To see whether the data follow an exponential model, we can make an exponential CDF with the same mean as the data. Replace the code in that chunk with a plot of the CDF of the intervals, with the CDF of an exponential distribution with a mean of 33.3 minutes as a dashed line on the same axes. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-13-answer
+#| echo: true
+#| fig-alt: "Step plot of the CDF of the intervals between births, from 0 to about 160 minutes, with a dashed exponential CDF. The steps follow the dashed curve closely, rising steeply at first and reaching about 0.84 by 60 minutes."
+boom |>
+  mutate(interval = minutes - lag(minutes)) |>
+  drop_na(interval) |>
+  ggplot(aes(x = interval)) +
+  stat_ecdf() +
+  geom_function(fun = pexp, args = list(rate = 1 / 33.3), linetype = "dashed")
+```
+
+###
+
+The exponential model fits the CDF of the data well. At 30 minutes the model's 59.4% is close to the data's 60.5%, and at 60 minutes its 83.5% is close to 83.7%.
+
+### Exercise 14
+
+Improve the plot. Add a legend that names the two lines, data and exponential model, and show the cumulative probabilities as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of intervals and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: kernel-density-estimation-14
+#| echo: false
+learnr2::question(
+  "Improve the plot. Add a legend that names the two lines, data and exponential model, and show the cumulative probabilities as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of intervals and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: kernel-density-estimation-14-answer
+#| echo: true
+#| fig-alt: "Step plot of the cumulative probability of the interval since the previous birth, in minutes, with a dashed curve for an exponential model. The intervals between births follow the exponential model with a mean of 33.3 minutes closely, from 0% at 0 minutes to 100% by about 160."
+boom |>
+  mutate(interval = minutes - lag(minutes)) |>
+  drop_na(interval) |>
+  ggplot(aes(x = interval)) +
+  stat_ecdf(aes(linetype = "Data")) +
+  geom_function(aes(linetype = "Exponential model"), fun = pexp, args = list(rate = 1 / 33.3)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Time Between Births at a Brisbane Hospital",
+       subtitle = "The intervals between births follow an exponential model\nwith a mean of 33.3 minutes",
+       x = "Interval Since the Previous Birth (minutes)",
+       y = "Cumulative Probability",
+       linetype = NULL,
+       caption = "43 intervals between 44 births on December 18, 1997\nSource: The Sunday Mail (Brisbane), via the Journal of Statistics Education")
+```
+
+###
+
+Comparing the CDFs settles what the KDE of the same 43 intervals left unclear: the data follow the exponential model, whose density is highest at 0. For audiences that are familiar with CDFs, comparing CDFs is often better.
+
+###
+
+Given a continuous CDF, we can also *discretize* it -- that is, make a discrete approximation by evaluating the CDF at a sequence of equally spaced quantities. To get from a discrete CDF back to a continuous CDF, we can interpolate between the steps, which closes the last loop in the distribution framework.
+
+## Summary
+
+This tutorial covered [Chapter 6: Probability Density Functions](https://allendowney.github.io/ThinkStats/chap06.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned what a probability density is, how the area under a probability density function (PDF) gives a probability, how kernel density estimation (KDE) estimates a PDF from data, and how PMFs, CDFs, and PDFs convert from one to another.
+
+For the Brisbane births and the other distributions they illustrate, read Peter K. Dunn's [*A Simple Dataset for Demonstrating Common Distributions*](https://jse.amstat.org/v7n3/datasets.dunn.cfm) in the *Journal of Statistics Education*. For when to show a distribution as a histogram or a density plot, and how the bandwidth changes a density estimate, read the chapter on [histograms and density plots](https://clauswilke.com/dataviz/histograms-density-plots.html) in Claus O. Wilke's *Fundamentals of Data Visualization*.
+
+Many sentences in this tutorial, and its figure, come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/probability-density-functions/blob/main/analysis.qmd
+```
+
+###
+
+A quantity is *discrete* if it can have a limited set of values, like integers or categories. Exact counts are discrete, as well as categorical variables.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/probability-density-functions/
+```
+
+###
+
+A *probability density* is the value of a PDF at a specific point. It's not a probability itself, but it can be used to compute a probability.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "probability-density-functions")
+```

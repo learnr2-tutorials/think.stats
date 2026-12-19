@@ -1,5 +1,9 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 6, *Probability Density Functions*
+  (`probability-density-functions`), with an extract of the Brisbane baby boom
+  data.
+
 * Added the tutorial for Chapter 7, *Relationships Between Variables*
   (`relationships`), with an extract of the NLSY97.
 
