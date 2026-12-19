@@ -1,0 +1,8 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles: {}
+last_built: 2026-12-19T02:53Z
+urls:
+  reference: https://learnr2-tutorials.github.io/think.stats/reference
+  article: https://learnr2-tutorials.github.io/think.stats/articles

@@ -1,0 +1,69 @@
+# Think Stats Tutorials, in R
+
+Package website: <https://learnr2-tutorials.github.io/think.stats/>
+
+## About this package
+
+**think.stats** is a collection of tutorials, one per chapter,
+accompanying [*Think Stats: Exploratory Data Analysis in
+Python*](https://allendowney.github.io/ThinkStats/) (3rd edition) by
+Allen B. Downey. The book teaches Python; **these tutorials teach the
+same ideas in R**. Students work through each chapter’s ideas, using AI
+to build an analysis in their own Quarto document. Built with
+**[learnr2](https://github.com/PPBDS/learnr2)**: each tutorial is a
+Quarto document rendered to a static web page.
+
+The tutorials use sentences and figures from the book, some adapted,
+under its [CC BY-NC-SA 4.0
+license](https://creativecommons.org/licenses/by-nc-sa/4.0/). That
+material may not be used commercially, and stays under the same license.
+The book’s Python code is not copied. Everything else in the package is
+MIT licensed.
+
+## Installation
+
+Install the development version from [GitHub](https://github.com/) with:
+
+``` r
+
+remotes::install_github("learnr2-tutorials/think.stats", dependencies = TRUE)
+```
+
+This also installs **learnr2** from CRAN and every package the tutorials
+use. Rendering a tutorial requires the [Quarto
+CLI](https://quarto.org/docs/get-started/). The tutorials assume
+students already know the tidyverse and **ggplot2**, for example from
+the first eight tutorials of
+[**wickham.r4ds**](https://github.com/learnr2-tutorials/wickham.r4ds).
+
+## Suggested paths
+
+The book suggests no particular path. Its chapters build on each other,
+and most use the same survey data, introduced in Chapter 1. There is one
+tutorial per chapter, so each of these is also a path through the
+tutorials.
+
+- **A full course:** the tutorials in order, Chapters 1 to 14.
+- **Distributions and inference:** Chapters 1 to 9.
+- **Regression:** Chapters 1 to 4, then 7, 10, and 11.
+
+Chapter 1’s tutorial introduces the National Survey of Family Growth
+data that many later tutorials use, so every student should do it first.
+No tutorial relies on setup done in another.
+
+## Tutorials
+
+The recommended way to launch tutorials is with the [R Tutorials
+extension for VS
+Code](https://open-vsx.org/extension/PPBDS/vscode-r-tutorials), which
+lists every installed tutorial and lets you start one with a click.
+
+As a backup, you can launch a tutorial from the R console with
+[`learnr2::run_tutorial()`](https://ppbds.github.io/learnr2/reference/run_tutorial.html),
+providing the short name of the tutorial and the package name.
+
+    learnr2::run_tutorial(name = "exploratory-data-analysis",
+                         package = "think.stats")
+
+The tutorials are being written, one per chapter, in the book’s order.
+Each is listed here when it is added.
