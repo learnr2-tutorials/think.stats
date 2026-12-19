@@ -88,3 +88,11 @@ Each is listed here when it is added.
   other compares the PMFs of pregnancy length for first babies and
   others, who turn out to be less likely to arrive in week 39 and more
   likely in weeks 41 and 42.
+- *Cumulative Distribution Functions* (“cumulative-distributions”).
+  Chapter 4: percentile ranks, percentiles, and the CDF and its inverse,
+  using the James Joyce Ramble 10K results, in which the book’s author
+  ran faster than 94% of the field; then robust statistics and CDF
+  comparison on the NSFG births, where uncleaned special codes distort
+  the mean, the standard deviation, and above all skewness, but not the
+  median, the IQR, or quartile skewness, and CDFs show first babies
+  slightly lighter throughout the distribution.

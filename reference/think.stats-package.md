@@ -26,6 +26,10 @@ using AI, and submit evidence of each step.
   — PMFs, normalizing, the mean and variance of a PMF, the class size
   paradox, comparing first babies and others
 
+- **Cumulative Distribution Functions** (cumulative-distributions):
+  Chapter 4 — percentile ranks and percentiles, CDFs and their inverse,
+  robust percentile-based statistics, comparing distributions with CDFs
+
 ## Running Tutorials
 
 To run a tutorial, use:
