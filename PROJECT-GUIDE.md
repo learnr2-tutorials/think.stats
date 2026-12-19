@@ -68,39 +68,43 @@ Each chapter’s tutorial:
 
 - **Reference tutorial:** `inst/tutorials/exploratory-data-analysis/`.
   Copy its patterns.
+
 - **The NSFG extract.** `exploratory-data-analysis/data/nsfg_preg.csv`
   holds all 13,593 rows of the 2002 pregnancy file and the 13 variables
   the book uses in any chapter, exactly as coded in the raw file:
   `agepreg` in centiyears, the special codes 97 to 99 and the one
   51-pound baby kept. Its `data/README.txt` holds the R code that builds
-  it. A later tutorial that uses the pregnancy data copies both files
-  into its own `data/` and has students redo the cleaning, with the same
-  names: `preg` for the raw tibble, `preg_clean` for the cleaned one
+  it. A later tutorial that uses the pregnancy data shares this file
+  (see *Data*) and has students redo the cleaning, with the same names:
+  `preg` for the raw tibble, `preg_clean` for the cleaned one
   (`agepreg / 100`; birth-weight codes 51, 97, 98, and 99 and ounce
   codes 97 to 99 set to `NA` with `if_else(x %in% c(...), NA, x)`;
   `totalwgt_lb = birthwgt_lb + birthwgt_oz / 16`). Never ship a
   pre-cleaned copy.
+
 - **The BRFSS extract.** `modeling-distributions/data/brfss.csv.gz`
   holds all 414,509 respondents to the 2008 Behavioral Risk Factor
   Surveillance System, with the three variables the book uses in any
   chapter (`sex`, `htm3`, `wtkg2`), raw codes kept. Its
-  `data/README.txt` has the build code. Later tutorials copy it, with
+  `data/README.txt` has the build code. Later tutorials share it, with
   the same names: `brfss` for the raw tibble, `brfss_clean` for the
   cleaned one (`if_else(wtkg2 == 99999, NA, wtkg2 / 100)`, and the same
   for height’s codes).
+
 - **The NLSY97 extract.** `relationships/data/nlsy97.csv` holds the five
   columns of the book’s `nlsy97-extract.csv.gz` that Chapter 7 uses,
   with the survey’s own column names (`R0000100`, …) and raw codes (-3
   to -5, and SAT scores below 200). Students rename and clean them, as
-  the book does. A later tutorial copies the file and repeats that work.
+  the book does. A later tutorial shares the file and repeats that work.
   The book redistributes its excerpt “with their permission”; ours is a
   subset of it.
+
 - **The penguins extract.** `estimation/data/penguins_raw.csv` is the
   book’s own `penguins_raw.csv`, unchanged: 344 rows, the original
   column names (`` `Body Mass (g)` `` and so on) and the text `NA` for
-  missing values. Chapters 9, 10, 11 and 14 use it too; each copies the
-  file and its README. Students keep the raw names and meet backticks
-  for them.
+  missing values. Chapters 9, 10, 11 and 14 use it too, and share this
+  copy. Students keep the raw names and meet backticks for them.
+
 - **Simulation.** Every simulating chunk begins `set.seed(1)` unless the
   prompt gives another seed, and the prompt says so. Repeated samples
   are kept long, one row per draw with a `sample` column, and summarized
@@ -109,6 +113,7 @@ Each chapter’s tutorial:
   deviations use [`sd()`](https://rdrr.io/r/stats/sd.html) (n − 1), so
   results can differ from the book’s `np.std` in the third decimal; say
   so where it shows.
+
 - **Comparing data with a model.** Discrete data: a `count()` table with
   a `proportion` column beside the model’s
   [`dbinom()`](https://rdrr.io/r/stats/Binomial.html) or
@@ -118,15 +123,19 @@ Each chapter’s tutorial:
   `geom_function(fun = pnorm, args = list(...), linetype = "dashed")`
   for the model. The model’s parameters are given in the prompt, rounded
   from the student’s own output.
+
 - **Reading data.**
   `read_csv("data/<file>.csv", show_col_types = FALSE)`, in a data chunk
   of its own. Nothing is cached unless it is slow.
+
 - **Plots.** Every plot uses `theme_minimal()`. A distribution plot
   drops missing values and says how many it kept in its caption, in the
   form
   `"9,038 live births with a known weight\nSource: National Survey of Family Growth, 2002-2003"`.
+
 - **Long counts.** A count with more than 20 rows is printed whole
   (`print(n = Inf)`), and the prompt says so.
+
 - **R, not Python.** Every answer chunk is R. The tutorials follow the
   book’s chapters, order, data, and ideas, and do each analysis the way
   an R user would: the tidyverse for data and plots, base R’s `stats`
@@ -139,13 +148,16 @@ Each chapter’s tutorial:
   functions (`Pmf`, `Cdf`, `thinkstats.py`) line by line. The
   Introduction of the first tutorial says once that the book uses Python
   and the tutorials use R.
+
 - **Book sentences about Python.** Never copy a sentence that names a
   Python function, object, or library (pandas, NumPy, `Pmf`,
   `empiricaldist`). Adapt it to describe what the R code does, or leave
   it out. The book’s sentences about statistics usually need no change.
+
 - **Students arrive** having done the *Whole game* tutorials of
   `wickham.r4ds` (Chapters 1 to 8), or the equivalent, so they know the
   tidyverse and **ggplot2**.
+
 - **Data.** The book reads raw survey files from its repo, such as the
   National Survey of Family Growth’s fixed-width `2002FemPreg.dat.gz`
   with its Stata dictionary. A tutorial does not make students parse
@@ -153,12 +165,32 @@ Each chapter’s tutorial:
   uses (under 1 MB, gzipped if that helps), keeps the raw codes the
   chapter teaches students to clean, saves it in `data/`, and records in
   `data/README.txt` the source file and the R code that built it.
-  Students download the CSV from the tutorial’s `data/` on GitHub. A
-  later tutorial that uses the same survey reuses the same extract,
-  copied into its own `data/`.
+  Students download the CSV from the tutorial’s `data/` on GitHub.
+
+- **Shared data.** A file that several tutorials use ships once, in the
+  `data/` of the first tutorial that uses it, with its
+  `data/README.txt`. A later tutorial ships no copy and does not mention
+  the file in its own README. Its download prompt gives the first
+  tutorial’s URL, and its setup chunk, which students never see, copies
+  the file in at render:
+
+  ``` r
+
+  dir.create("data", showWarnings = FALSE)
+  file.copy(system.file("tutorials", "exploratory-data-analysis", "data",
+                        "nsfg_preg.csv", package = "think.stats"), "data")
+  ```
+
+  Rendering works on a copy of the tutorial’s folder, so the copy never
+  reaches the package, and answer chunks still read
+  `data/nsfg_preg.csv`, as students do. The tests check that the file
+  exists where the
+  [`system.file()`](https://rdrr.io/r/base/system.file.html) call says.
+
 - **Random numbers.** Set a seed in every answer chunk that simulates or
   samples, and give the seed in the prompt, so that results can be
   compared.
+
 - **The book’s exercises** are not ours (guide §7, *Not its exercises*).
 
 ## Departures from the guide
