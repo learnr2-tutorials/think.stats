@@ -1,0 +1,1271 @@
+---
+title: "Analytic Methods"
+subtitle: "Computing sampling distributions of penguin weights with normal distributions, and testing first babies with the Central Limit Theorem."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 14
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "estimation", "data",
+                      "penguins_raw.csv", package = "think.stats"), "data")
+file.copy(system.file("tutorials", "exploratory-data-analysis", "data",
+                      "nsfg_preg.csv", package = "think.stats"), "data")
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 14: Analytic Methods](https://allendowney.github.io/ThinkStats/chap14.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to check whether data follow a normal distribution with a normal probability plot, how to compute the sampling distributions of sums, means, and differences from the properties of normal distributions, and how the Central Limit Theorem lets formulas compute standard errors, confidence intervals, and p-values that agree with simulation.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `analytic-methods`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Analytic Methods"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named analytic-methods. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Analytic Methods\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+The book has focused on computational methods like simulation and resampling, but some of the problems we solved have analytic solutions that can be much faster to compute. This tutorial redoes several of those problems with formulas, and checks each formula against a simulation.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+Every analytic result in this tutorial comes from base R's **stats** package, which gives each distribution four functions, named by prefix: `d` for the density, `p` for the CDF, `q` for the inverse CDF, and `r` for random values, as in `pnorm()` and `qnorm()` for the normal distribution. The inverse CDF takes a probability and returns the value with that percentile rank.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `analytic-methods` repo. Download `penguins_raw.csv` and `nsfg_preg.csv` into it from these URLs:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the analytic-methods repo. Download penguins_raw.csv and nsfg_preg.csv into it from these URLs: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+nsfg_preg.csv  penguins_raw.csv
+```
+
+###
+
+`penguins_raw.csv` is the file from the Estimation tutorial: measurements of 344 penguins of three species, collected near Palmer Station, Antarctica. `nsfg_preg.csv` is the pregnancy file you cleaned in the Exploratory Data Analysis tutorial, with its raw codes still in place.
+
+## Normal distributions
+
+Many analytic methods are based on the properties of the normal distribution, for two reasons: distributions of many measurements in the real world are well-approximated by normal distributions, and normal distributions have mathematical properties that make them useful for analysis. To demonstrate the first point, we'll look at some of the measurements in the penguin dataset.
+
+### Exercise 1
+
+Add a chunk that reads `data/penguins_raw.csv` into a tibble named `penguins`, keeping the message about column types out of the rendered page. Then create a tibble named `adelie` that keeps only the Adélie penguins, whose `Species` begins with `"Adelie"`, and print `adelie`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/penguins_raw.csv into a tibble named penguins, keeping the message about column types out of the rendered page. Then create a tibble named adelie that keeps only the Adélie penguins, whose Species begins with \"Adelie\", and print adelie. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-1-answer
+#| echo: true
+penguins <- read_csv("data/penguins_raw.csv", show_col_types = FALSE)
+
+adelie <- penguins |>
+  filter(str_starts(Species, "Adelie"))
+
+adelie
+```
+
+###
+
+The dataset contains measurements from three penguin species, and `adelie` keeps the 152 Adélie penguins. `Body Mass (g)` is each penguin's weight in grams, and because the name has spaces and parentheses, R code has to wrap it in backticks.
+
+### Exercise 2
+
+Delete the line that prints `adelie`, so that the chunk only reads the data. Start a new chunk that calculates the number of Adélie penguins with a known `Body Mass (g)`, and the mean and standard deviation of their weights. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-2
+#| echo: false
+learnr2::question(
+  "Delete the line that prints adelie, so that the chunk only reads the data. Start a new chunk that calculates the number of Adélie penguins with a known Body Mass (g), and the mean and standard deviation of their weights. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-2-answer
+#| echo: true
+adelie |>
+  drop_na(`Body Mass (g)`) |>
+  summarize(n = n(),
+            mean = mean(`Body Mass (g)`),
+            sd = sd(`Body Mass (g)`))
+```
+
+###
+
+One of the 152 penguins was never weighed, and the other 151 average 3,701 g, with a standard deviation of 459 g. To see if penguin weights follow a normal distribution, we can compare the empirical CDF of the data with the analytic CDF of a normal distribution with the same mean and standard deviation.
+
+### Exercise 3
+
+Replace the code in that chunk with a plot of the CDF of the known weights, along with the CDF of a normal distribution with mean 3701 and standard deviation 459, drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-distributions-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of the CDF of the known weights, along with the CDF of a normal distribution with mean 3701 and standard deviation 459, drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-3-answer
+#| echo: true
+#| fig-alt: "Step plot of the CDF of Body Mass (g) for Adélie penguins, from about 2,850 to 4,775, with a dashed normal CDF. The steps follow the S-shaped curve closely but wander above and below it along the way."
+adelie |>
+  drop_na(`Body Mass (g)`) |>
+  ggplot(aes(x = `Body Mass (g)`)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 3701, sd = 459), linetype = "dashed")
+```
+
+###
+
+The normal distribution might be a good enough model of this data, but it's certainly not a perfect fit. Plotting the CDF of the data and the CDF of a model is a good way to evaluate how well the model fits the data, but it depends on how well we estimate the parameters of the model -- in this example, the mean and standard deviation.
+
+### Exercise 4
+
+An alternative is a *normal probability plot*, which does not depend on our ability to estimate parameters. In a normal probability plot the y values are the sorted measurements, and the x values are the corresponding percentiles of a standard normal distribution.
+
+Replace the plot with a normal probability plot of the known weights, with a straight reference line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-distributions-4
+#| echo: false
+learnr2::question(
+  "An alternative is a normal probability plot, which does not depend on our ability to estimate parameters. In a normal probability plot the y values are the sorted measurements, and the x values are the corresponding percentiles of a standard normal distribution. Replace the plot with a normal probability plot of the known weights, with a straight reference line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-4-answer
+#| echo: true
+#| fig-alt: "Normal probability plot of the weights of 151 Adélie penguins, with standard normal percentiles from -3 to 3 on the x-axis and weights on the y-axis. The points follow the straight line in the middle but lie above it at the left end and below it at the right end."
+adelie |>
+  drop_na(`Body Mass (g)`) |>
+  ggplot(aes(sample = `Body Mass (g)`)) +
+  geom_qq() +
+  geom_qq_line()
+```
+
+###
+
+If the measurements are actually drawn from a normal distribution, the points should fall on a straight line, and this one is not perfectly straight, which indicates that the normal distribution is not a perfect model for this data. At both ends the points bend away from the line: the lightest penguins are heavier, and the heaviest are lighter, than a normal distribution predicts.
+
+### Exercise 5
+
+One reason is that the dataset includes male and female penguins, and the two groups have different means.
+
+Replace the plot with normal probability plots of the weights of the male and the female penguins, in different colors, each with its own reference line. Leave out the penguins whose `Sex` is unknown. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-distributions-5
+#| echo: false
+learnr2::question(
+  "One reason is that the dataset includes male and female penguins, and the two groups have different means. Replace the plot with normal probability plots of the weights of the male and the female penguins, in different colors, each with its own reference line. Leave out the penguins whose Sex is unknown. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-5-answer
+#| echo: true
+#| fig-alt: "Normal probability plots of the weights of female and male Adélie penguins, in two colors, each with its own reference line. Both sets of points lie close to their lines, and the male line sits well above the female line."
+adelie |>
+  drop_na(`Body Mass (g)`, Sex) |>
+  ggplot(aes(sample = `Body Mass (g)`, color = Sex)) +
+  geom_qq() +
+  geom_qq_line()
+```
+
+###
+
+The normal probability plots for both groups are close to a straight line, which indicates that the distributions of weight follow normal distributions. When we put the groups together, the distribution of their weights is a mixture of two normal distributions with different means -- and a mixture like that is not always well modeled by a normal distribution.
+
+### Exercise 6
+
+Replace the plot with code that calculates, for each `Sex`, the number of penguins with a known weight, and the mean and standard deviation of their weights. Leave out the penguins whose `Sex` is unknown. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-6
+#| echo: false
+learnr2::question(
+  "Replace the plot with code that calculates, for each Sex, the number of penguins with a known weight, and the mean and standard deviation of their weights. Leave out the penguins whose Sex is unknown. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-6-answer
+#| echo: true
+adelie |>
+  drop_na(`Body Mass (g)`, Sex) |>
+  summarize(n = n(),
+            mean = mean(`Body Mass (g)`),
+            sd = sd(`Body Mass (g)`),
+            .by = Sex)
+```
+
+###
+
+The 73 males average 4,043 g, with a standard deviation of 347 g, and the 73 females average 3,369 g, with 269 g. Each row is enough to define a normal distribution, so from here on the male weights are modeled as normal with mean 4043 and standard deviation 347, and the female weights as normal with mean 3369 and standard deviation 269.
+
+### Exercise 7
+
+The first useful property of a normal distribution: if you draw values from two normal distributions and add them, the distribution of the sum is also normal.
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble of 10,000 rows, each with a value drawn from the male model and one from the female model. Add each pair, and calculate the mean and variance of the 10,000 sums. Beside them, calculate the sum of the two models' means and the sum of their variances. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-7
+#| echo: false
+learnr2::question(
+  "The first useful property of a normal distribution: if you draw values from two normal distributions and add them, the distribution of the sum is also normal. Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble of 10,000 rows, each with a value drawn from the male model and one from the female model. Add each pair, and calculate the mean and variance of the 10,000 sums. Beside them, calculate the sum of the two models' means and the sum of their variances. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-7-answer
+#| echo: true
+set.seed(1)
+
+tibble(male = rnorm(10000, mean = 4043, sd = 347),
+       female = rnorm(10000, mean = 3369, sd = 269)) |>
+  mutate(total = male + female) |>
+  summarize(mean = mean(total), var = var(total)) |>
+  mutate(model_mean = 4043 + 3369,
+         model_var = 347^2 + 269^2)
+```
+
+###
+
+In the distribution of the sum, the mean is the sum of the means and the variance is the sum of the variances. The 10,000 simulated sums have a mean of 7,409 g and a variance of 195,343, close to the 7,412 and 192,770 the formulas give.
+
+### Exercise 8
+
+As a corollary, if we generate `n` values from a normal distribution and add them up, the distribution of the sum is also a normal distribution: to compute its parameters, we multiply both the mean and the variance by `n`.
+
+Replace the code in that chunk so that it sets the random seed to 1 and draws 1,001 samples of 73 values from the male model, with one row per value and a `sample` column that numbers the samples. Calculate the sum of each sample, and then the mean and standard deviation of the 1,001 sums. Beside them, calculate 73 times the model's mean, and the square root of 73 times its variance. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-8
+#| echo: false
+learnr2::question(
+  "As a corollary, if we generate n values from a normal distribution and add them up, the distribution of the sum is also a normal distribution: to compute its parameters, we multiply both the mean and the variance by n. Replace the code in that chunk so that it sets the random seed to 1 and draws 1,001 samples of 73 values from the male model, with one row per value and a sample column that numbers the samples. Calculate the sum of each sample, and then the mean and standard deviation of the 1,001 sums. Beside them, calculate 73 times the model's mean, and the square root of 73 times its variance. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-8-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 73)) |>
+  mutate(weight = rnorm(n(), mean = 4043, sd = 347)) |>
+  summarize(total = sum(weight), .by = sample) |>
+  summarize(mean = mean(total), sd = sd(total)) |>
+  mutate(model_mean = 73 * 4043,
+         model_sd = sqrt(73 * 347^2))
+```
+
+###
+
+The analytic distribution fits the distribution of the sample: the 1,001 sums average 295,048 g, with a standard deviation of 2,993 g, against 295,139 and 2,965 from the formulas. So if we collect a sample of `n` measurements, we can compute the distribution of their sum.
+
+### Exercise 9
+
+If we can compute the distribution of a sample sum, we can also compute the distribution of a sample mean. To do that, we'll use a third property of a normal distribution: if we multiply or divide by a constant, the result is a normal distribution. We multiply the mean by the constant and the variance by the square of the constant.
+
+Replace the code in that chunk so that it calculates the mean of each of the same 1,001 samples, rather than the sum, and then the mean and standard deviation of the 1,001 sample means. Beside them, calculate the mean and standard deviation of the analytic distribution of the sample mean, which is the distribution of the sum divided by 73. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-9
+#| echo: false
+learnr2::question(
+  "If we can compute the distribution of a sample sum, we can also compute the distribution of a sample mean. To do that, we'll use a third property of a normal distribution: if we multiply or divide by a constant, the result is a normal distribution. We multiply the mean by the constant and the variance by the square of the constant. Replace the code in that chunk so that it calculates the mean of each of the same 1,001 samples, rather than the sum, and then the mean and standard deviation of the 1,001 sample means. Beside them, calculate the mean and standard deviation of the analytic distribution of the sample mean, which is the distribution of the sum divided by 73. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-9-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 73)) |>
+  mutate(weight = rnorm(n(), mean = 4043, sd = 347)) |>
+  summarize(mean_weight = mean(weight), .by = sample) |>
+  summarize(mean = mean(mean_weight), sd = sd(mean_weight)) |>
+  mutate(model_mean = 4043,
+         model_sd = 347 / sqrt(73))
+```
+
+###
+
+The model and the simulation results agree, 40.6 g against 41.0 g, which shows that we can compute the distribution of the sample means analytically -- which is very fast, compared to resampling. The standard deviation of this sampling distribution is the *standard error*, and since we multiplied the variance by 73 and then divided by 73 squared, it is the standard deviation divided by the square root of 73.
+
+### Exercise 10
+
+That suggests a shortcut we can use to compute the standard error directly from the data, without computing the sampling distribution: divide the standard deviation by the square root of the sample size.
+
+Replace the code in that chunk so that it calculates, from the weights in `adelie`, for each `Sex`: the number of penguins with a known weight, their mean weight, and the standard error of that mean. Leave out the penguins whose `Sex` is unknown. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-10
+#| echo: false
+learnr2::question(
+  "That suggests a shortcut we can use to compute the standard error directly from the data, without computing the sampling distribution: divide the standard deviation by the square root of the sample size. Replace the code in that chunk so that it calculates, from the weights in adelie, for each Sex: the number of penguins with a known weight, their mean weight, and the standard error of that mean. Leave out the penguins whose Sex is unknown. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-10-answer
+#| echo: true
+adelie |>
+  drop_na(`Body Mass (g)`, Sex) |>
+  summarize(n = n(),
+            mean = mean(`Body Mass (g)`),
+            se = sd(`Body Mass (g)`) / sqrt(n),
+            .by = Sex)
+```
+
+###
+
+The standard error of the males' mean weight is 40.6 g, the same as the formula gave in the last exercise, and the females' is 31.5 g. Now we have sampling distributions for the average weight of male and female penguins, both normal, so we can compute the distribution of the difference between them.
+
+### Exercise 11
+
+As you might expect, the mean of the differences is the difference of the means. But as you might not expect, the variance of the differences is not the difference of the variances -- it's the sum!
+
+Replace the code in that chunk so that it calculates the difference between the males' and the females' mean weights, and its standard error: the square root of the sum of the two squared standard errors. Then calculate the 5th and 95th percentiles of a normal distribution with that mean and standard deviation, which form a 90% confidence interval. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-11
+#| echo: false
+learnr2::question(
+  "As you might expect, the mean of the differences is the difference of the means. But as you might not expect, the variance of the differences is not the difference of the variances -- it's the sum! Replace the code in that chunk so that it calculates the difference between the males' and the females' mean weights, and its standard error: the square root of the sum of the two squared standard errors. Then calculate the 5th and 95th percentiles of a normal distribution with that mean and standard deviation, which form a 90% confidence interval. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-11-answer
+#| echo: true
+adelie |>
+  drop_na(`Body Mass (g)`, Sex) |>
+  summarize(mean = mean(`Body Mass (g)`),
+            se = sd(`Body Mass (g)`) / sqrt(n()),
+            .by = Sex) |>
+  summarize(diff = mean[Sex == "MALE"] - mean[Sex == "FEMALE"],
+            se = sqrt(sum(se^2))) |>
+  mutate(low = qnorm(0.05, mean = diff, sd = se),
+         high = qnorm(0.95, mean = diff, sd = se))
+```
+
+###
+
+To see why the variances add, imagine we perform subtraction in two steps: if we negate the second distribution, the mean is negated but the variance is the same, and then if we add in the first distribution, the variance of the sum is the sum of the variances. The difference is 675 g, with a standard error of 51.4 g and a 90% confidence interval from 590 to 759 g.
+
+### Exercise 12
+
+Replace the code in that chunk so that it sets the random seed to 1 and simulates the comparison 1,001 times: 1,001 samples of 73 rows, numbered by a `sample` column, each row with a value drawn from the male model and one from the female model. Calculate the difference between the male and female mean weights of each sample, and then the 5th and 95th percentiles of the 1,001 differences. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-distributions-12
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and simulates the comparison 1,001 times: 1,001 samples of 73 rows, numbered by a sample column, each row with a value drawn from the male model and one from the female model. Calculate the difference between the male and female mean weights of each sample, and then the 5th and 95th percentiles of the 1,001 differences. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-12-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 73)) |>
+  mutate(male = rnorm(n(), mean = 4043, sd = 347),
+         female = rnorm(n(), mean = 3369, sd = 269)) |>
+  summarize(diff = mean(male) - mean(female), .by = sample) |>
+  summarize(low = quantile(diff, 0.05), high = quantile(diff, 0.95))
+```
+
+###
+
+We get approximately the same results from the random sample: 588 to 753 g, against 590 to 759 g from the normal distribution. The analytic method is faster than resampling, and it is deterministic -- that is, not random.
+
+### Exercise 13
+
+Replace the percentiles with a plot of the CDF of the 1,001 simulated differences, along with the CDF of a normal distribution with mean 675 and standard deviation 51.4, drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-distributions-13
+#| echo: false
+learnr2::question(
+  "Replace the percentiles with a plot of the CDF of the 1,001 simulated differences, along with the CDF of a normal distribution with mean 675 and standard deviation 51.4, drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-13-answer
+#| echo: true
+#| fig-alt: "Step plot of the CDF of 1,001 simulated differences in mean weight, from about 500 to 830, with a dashed normal CDF. The steps lie almost exactly on the dashed curve from end to end."
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 73)) |>
+  mutate(male = rnorm(n(), mean = 4043, sd = 347),
+         female = rnorm(n(), mean = 3369, sd = 269)) |>
+  summarize(diff = mean(male) - mean(female), .by = sample) |>
+  ggplot(aes(x = diff)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 675, sd = 51.4), linetype = "dashed")
+```
+
+###
+
+The simulated steps lie almost exactly on the dashed curve, which confirms that we found the distribution of the differences correctly. The normal distribution took one line of arithmetic, while the simulation drew 146,146 random weights.
+
+### Exercise 14
+
+Improve the plot. Give the simulation and the normal model a legend, show the y-axis as percentages, and add a title, axis labels, a subtitle that states the 90% confidence interval and whether the simulation agrees, and a caption giving the number of simulated samples, their size, and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-distributions-14
+#| echo: false
+learnr2::question(
+  "Improve the plot. Give the simulation and the normal model a legend, show the y-axis as percentages, and add a title, axis labels, a subtitle that states the 90% confidence interval and whether the simulation agrees, and a caption giving the number of simulated samples, their size, and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-distributions-14-answer
+#| echo: true
+#| fig-alt: "Plot of the cumulative proportion of 1,001 simulated differences in mean weight between 73 male and 73 female Adélie penguins, with a dashed normal model. The normal model's 90% confidence interval, 590 to 759 grams, matches the simulation, whose curve lies on the model's."
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 73)) |>
+  mutate(male = rnorm(n(), mean = 4043, sd = 347),
+         female = rnorm(n(), mean = 3369, sd = 269)) |>
+  summarize(diff = mean(male) - mean(female), .by = sample) |>
+  ggplot(aes(x = diff)) +
+  stat_ecdf(aes(color = "Simulation")) +
+  geom_function(aes(color = "Normal model"), fun = pnorm,
+                args = list(mean = 675, sd = 51.4), linetype = "dashed") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Difference in Mean Weight of Male and Female Adélie Penguins",
+       subtitle = "The normal model's 90% confidence interval, 590 to 759 g, matches 1,001 simulations",
+       x = "Difference in Mean Weight (g)",
+       y = "Cumulative Proportion",
+       color = NULL,
+       caption = "1,001 simulated samples of 73 male and 73 female Adélie penguins\nSource: Palmer Station Antarctica LTER, 2007-2009")
+```
+
+###
+
+Male Adélie penguins outweigh females by about 675 g, and even the low end of the 90% confidence interval, 590 g, is far from 0. Differences between the sexes like this one, called *sexual dimorphism*, are what the study that collected these penguins set out to measure.
+
+### Exercise 15
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Compute sampling distributions of penguin weights
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: normal-distributions-15
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Compute sampling distributions of penguin weights In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c4e2a1 (HEAD -> main, origin/main) Compute sampling distributions of penguin weights
+d02b7f9 Initial commit
+```
+
+###
+
+Everything we've done so far is based on the assumption that the distribution of measurements is normal. That's not always true -- in fact, with real data it is never exactly true.
+
+## The central limit theorem
+
+Even if the distribution of the measurements isn't normal, if we add up many measurements, the distribution of their sum is often close to normal. That is the power of the Central Limit Theorem.
+
+### Exercise 1
+
+If we add values drawn from an exponential distribution, the distribution of the sum is not exponential. But for many distributions, if we generate `n` values and add them up, the distribution of the sum converges to normal as `n` increases.
+
+Start a new chunk that sets the random seed to 1 and draws values from an exponential distribution with rate 1: 1,001 samples of each size, 1, 10, and 100. Keep one row per value, with a `size` column for the sample size and a `sample` column that numbers the samples of each size. Calculate the sum of each sample, and then the mean of the 1,001 sums of each size. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-1
+#| echo: false
+learnr2::question(
+  "If we add values drawn from an exponential distribution, the distribution of the sum is not exponential. But for many distributions, if we generate n values and add them up, the distribution of the sum converges to normal as n increases. Start a new chunk that sets the random seed to 1 and draws values from an exponential distribution with rate 1: 1,001 samples of each size, 1, 10, and 100. Keep one row per value, with a size column for the sample size and a sample column that numbers the samples of each size. Calculate the sum of each sample, and then the mean of the 1,001 sums of each size. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-1-answer
+#| echo: true
+set.seed(1)
+
+tibble(size = c(1, 10, 100)) |>
+  reframe(sample = rep(1:1001, each = size), .by = size) |>
+  mutate(value = rexp(n(), rate = 1)) |>
+  summarize(total = sum(value), .by = c(size, sample)) |>
+  summarize(mean = mean(total), .by = size)
+```
+
+###
+
+The average value from this distribution is 1, so if we add up 10 values, the average of the sum is close to 10, and if we add up 100 values the average of the sum is close to 100. More specifically, if the distribution of the values has mean $m$ and variance $s^2$, the distribution of the sum converges to a normal distribution with mean $n m$ and variance $n s^2$, and that conclusion is the *Central Limit Theorem* (CLT).
+
+### Exercise 2
+
+Replace the means with normal probability plots of the sums, one panel for each sample size, each panel with its own scales and a straight reference line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: the-central-limit-theorem-2
+#| echo: false
+learnr2::question(
+  "Replace the means with normal probability plots of the sums, one panel for each sample size, each panel with its own scales and a straight reference line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-2-answer
+#| echo: true
+#| fig-alt: "Three normal probability plots of sums of exponential values, in panels for sample sizes 1, 10, and 100. The points for size 1 curve far above the line at the right, those for size 10 bend a little at the ends, and those for size 100 lie almost on the line."
+set.seed(1)
+
+tibble(size = c(1, 10, 100)) |>
+  reframe(sample = rep(1:1001, each = size), .by = size) |>
+  mutate(value = rexp(n(), rate = 1)) |>
+  summarize(total = sum(value), .by = c(size, sample)) |>
+  ggplot(aes(sample = total)) +
+  geom_qq() +
+  geom_qq_line() +
+  facet_wrap(~ size, scales = "free")
+```
+
+###
+
+When `n` is 1, the distribution of the sum is exponential, so the normal probability plot is not a straight line. But with `n` of 10 the distribution of the sum is approximately normal, and with `n` of 100 it is almost indistinguishable from normal.
+
+### Exercise 3
+
+For distributions that are less skewed than an exponential, the distribution of the sum converges to normal more quickly -- that is, for smaller values of `n`. For distributions that are more skewed, it takes longer.
+
+Replace the exponential distribution in that chunk with a lognormal distribution whose logarithm has mean 3 and standard deviation 1. Keep the seed and the plots. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: the-central-limit-theorem-3
+#| echo: false
+learnr2::question(
+  "For distributions that are less skewed than an exponential, the distribution of the sum converges to normal more quickly -- that is, for smaller values of n. For distributions that are more skewed, it takes longer. Replace the exponential distribution in that chunk with a lognormal distribution whose logarithm has mean 3 and standard deviation 1. Keep the seed and the plots. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-3-answer
+#| echo: true
+#| fig-alt: "Three normal probability plots of sums of lognormal values, in panels for sample sizes 1, 10, and 100. The points for sizes 1 and 10 curve sharply above the line at the right, and even for size 100 the points at both ends lie above the line."
+set.seed(1)
+
+tibble(size = c(1, 10, 100)) |>
+  reframe(sample = rep(1:1001, each = size), .by = size) |>
+  mutate(value = rlnorm(n(), meanlog = 3, sdlog = 1)) |>
+  summarize(total = sum(value), .by = c(size, sample)) |>
+  ggplot(aes(sample = total)) +
+  geom_qq() +
+  geom_qq_line() +
+  facet_wrap(~ size, scales = "free")
+```
+
+###
+
+When `n` is 1, a normal model does not fit the distribution, and it is not much better with `n` of 10. Even with `n` of 100, the tails of the distribution clearly deviate from the model, although the mean and variance of the lognormal distribution are finite, so the distribution of the sum converges to normal eventually.
+
+### Exercise 4
+
+Pareto distributions are even more skewed than lognormal. Depending on the parameters, some Pareto distributions do not have finite mean and variance -- in those cases, the Central Limit Theorem does not apply. Base R has no function for random Pareto values, but if `u` is uniform between 0 and 1, then `1 / u` follows a Pareto distribution with minimum 1 and parameter alpha = 1, which has infinite mean and variance.
+
+Replace the lognormal distribution in that chunk with that Pareto distribution. Keep the seed and the plots. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: the-central-limit-theorem-4
+#| echo: false
+learnr2::question(
+  "Pareto distributions are even more skewed than lognormal. Depending on the parameters, some Pareto distributions do not have finite mean and variance -- in those cases, the Central Limit Theorem does not apply. Base R has no function for random Pareto values, but if u is uniform between 0 and 1, then 1 / u follows a Pareto distribution with minimum 1 and parameter alpha = 1, which has infinite mean and variance. Replace the lognormal distribution in that chunk with that Pareto distribution. Keep the seed and the plots. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-4-answer
+#| echo: true
+#| fig-alt: "Three normal probability plots of sums of Pareto values, in panels for sample sizes 1, 10, and 100. In every panel almost all the points lie flat along the bottom while a handful of enormous values shoot up at the right, so none looks like a straight line."
+set.seed(1)
+
+tibble(size = c(1, 10, 100)) |>
+  reframe(sample = rep(1:1001, each = size), .by = size) |>
+  mutate(value = 1 / runif(n())) |>
+  summarize(total = sum(value), .by = c(size, sample)) |>
+  ggplot(aes(sample = total)) +
+  geom_qq() +
+  geom_qq_line() +
+  facet_wrap(~ size, scales = "free")
+```
+
+###
+
+Even with `n` of 100, the distribution of the sum is nothing like a normal distribution: a few huge values dominate every panel. The CLT also requires the values to be drawn independently, and if successive values are strongly correlated, the distribution of the sum converges slowly, or not at all.
+
+### Exercise 5
+
+To see why the Central Limit Theorem is useful, let's get back to the example from the Hypothesis Testing tutorial: testing the apparent difference in mean pregnancy length for first babies and others.
+
+Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and creates a tibble named `preg_clean` from `preg`, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then create a tibble named `live` that keeps only the live births in `preg_clean` and adds a column, `group`, that is `"First"` for first babies and `"Other"` for the rest. Count the live births in each group. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-5
+#| echo: false
+learnr2::question(
+  "To see why the Central Limit Theorem is useful, let's get back to the example from the Hypothesis Testing tutorial: testing the apparent difference in mean pregnancy length for first babies and others. Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then create a tibble named live that keeps only the live births in preg_clean and adds a column, group, that is \"First\" for first babies and \"Other\" for the rest. Count the live births in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-5-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+live <- preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "First", "Other"))
+
+live |>
+  count(group)
+```
+
+###
+
+The 4,413 first babies and 4,735 others add up to all 9,148 live births. Their pregnancy lengths are far from normal: 4,693 of the 9,148, more than half, lasted exactly 39 weeks.
+
+### Exercise 6
+
+The same dataset showed a correlation between birth weight and mother's age, which a permutation test in the Hypothesis Testing tutorial found statistically significant, with a p-value less than 0.001. Now we can do the same thing analytically. If we generate two samples with size $n$ from normal distributions, compute Pearson's correlation, $r$, and transform it with $t = r \sqrt{(n - 2) / (1 - r^2)}$, the transformed correlations follow a *t distribution* with parameter $n - 2$.
+
+Delete the lines that count the groups, so that the chunk only creates `preg`, `preg_clean`, and `live`. Start a new chunk that calculates, for the live births whose `agepreg` and `totalwgt_lb` are both known, their number, `n`, the correlation, `r`, the transformed correlation, `t`, and the p-value: the probability, under a t distribution with `n - 2` degrees of freedom, of a value as far from 0 as `t`, in either direction. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-6
+#| echo: false
+learnr2::question(
+  "The same dataset showed a correlation between birth weight and mother's age, which a permutation test in the Hypothesis Testing tutorial found statistically significant, with a p-value less than 0.001. Now we can do the same thing analytically. If we generate two samples with size n from normal distributions, compute Pearson's correlation, r, and transform it with t = r times the square root of (n - 2) / (1 - r squared), the transformed correlations follow a t distribution with parameter n - 2. Delete the lines that count the groups, so that the chunk only creates preg, preg_clean, and live. Start a new chunk that calculates, for the live births whose agepreg and totalwgt_lb are both known, their number, n, the correlation, r, the transformed correlation, t, and the p-value: the probability, under a t distribution with n - 2 degrees of freedom, of a value as far from 0 as t, in either direction. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-6-answer
+#| echo: true
+live |>
+  drop_na(agepreg, totalwgt_lb) |>
+  summarize(n = n(), r = cor(agepreg, totalwgt_lb)) |>
+  mutate(t = r * sqrt((n - 2) / (1 - r^2)),
+         p_value = 2 * pt(-abs(t), df = n - 2))
+```
+
+###
+
+The parameter of the t distribution is called *degrees of freedom*, and with 9,038 births it is 9,036. Mothers' ages and birth weights are not exactly normal, so the transformed correlations don't follow a t distribution exactly, but they converge to one as the sample size increases, and the p-value for the observed correlation of 0.0688 is 5.72e-11.
+
+### Exercise 7
+
+Replace the code in that chunk with R's built-in test of whether the correlation between `agepreg` and `totalwgt_lb` in `live` is 0. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with R's built-in test of whether the correlation between agepreg and totalwgt_lb in live is 0. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-7-answer
+#| echo: true
+cor.test(~ agepreg + totalwgt_lb, data = live)
+```
+
+###
+
+The results are the same: t = 6.5588 on 9,036 degrees of freedom, and a p-value of 5.723e-11. Based on the resampling results, we concluded that the p-value was less than 0.001, but we could not say how much less without running a very large number of resamplings, and with analytic methods, we can compute small p-values quickly.
+
+### Exercise 8
+
+To see whether the difference in pregnancy length might have happened by chance, we'll assume as a null hypothesis that the mean and variance of pregnancy lengths is actually the same for both groups, so we can estimate it using all live births.
+
+Replace the code in that chunk so that it calculates, from `live`, the number of first babies, `n1`, the number of others, `n2`, the difference between the two groups' mean `prglngth`, first babies minus others, and the mean and variance of `prglngth` for all live births. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-8
+#| echo: false
+learnr2::question(
+  "To see whether the difference in pregnancy length might have happened by chance, we'll assume as a null hypothesis that the mean and variance of pregnancy lengths is actually the same for both groups, so we can estimate it using all live births. Replace the code in that chunk so that it calculates, from live, the number of first babies, n1, the number of others, n2, the difference between the two groups' mean prglngth, first babies minus others, and the mean and variance of prglngth for all live births. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-8-answer
+#| echo: true
+live |>
+  summarize(n1 = sum(group == "First"),
+            n2 = sum(group == "Other"),
+            delta = mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"]),
+            mean = mean(prglngth),
+            var = var(prglngth))
+```
+
+###
+
+First babies are born a little later, on average: the apparent difference is about 0.078 weeks. The distribution of pregnancy lengths does not follow a normal distribution -- nevertheless, with groups this large, the CLT lets us use a normal distribution to approximate the sampling distribution of each group's mean.
+
+### Exercise 9
+
+Under the null hypothesis, each group's sample mean has a normal sampling distribution whose variance is the variance of all the lengths divided by the group's size. The difference of the two means is normal too, with mean 0 and the sum of those two variances.
+
+Replace the mean in that summary with the standard error of the difference, the square root of that sum. Then add the p-value: the probability, under that normal distribution, of a difference as far from 0 as the observed one, in either direction. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-9
+#| echo: false
+learnr2::question(
+  "Under the null hypothesis, each group's sample mean has a normal sampling distribution whose variance is the variance of all the lengths divided by the group's size. The difference of the two means is normal too, with mean 0 and the sum of those two variances. Replace the mean in that summary with the standard error of the difference, the square root of that sum. Then add the p-value: the probability, under that normal distribution, of a difference as far from 0 as the observed one, in either direction. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-9-answer
+#| echo: true
+live |>
+  summarize(n1 = sum(group == "First"),
+            n2 = sum(group == "Other"),
+            delta = mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"]),
+            var = var(prglngth)) |>
+  mutate(se = sqrt(var / n1 + var / n2),
+         p_value = 2 * pnorm(-abs(delta), mean = 0, sd = se))
+```
+
+###
+
+The resulting p-value is 0.168, which is consistent with the 16% we got by shuffling the groups in the Hypothesis Testing tutorial. The book gets 0.170, because it uses as group sizes only the babies with a known birth weight, 4,363 and 4,675.
+
+### Exercise 10
+
+The way we computed this p-value is similar to an *independent sample t test*.
+
+Replace the code in that chunk with R's built-in two-sample t test of whether the mean `prglngth` differs between the two groups in `live`, assuming, as the null hypothesis does, that the two groups have the same variance. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-10
+#| echo: false
+learnr2::question(
+  "The way we computed this p-value is similar to an independent sample t test. Replace the code in that chunk with R's built-in two-sample t test of whether the mean prglngth differs between the two groups in live, assuming, as the null hypothesis does, that the two groups have the same variance. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-10-answer
+#| echo: true
+t.test(prglngth ~ group, data = live, var.equal = TRUE)
+```
+
+###
+
+When the sample sizes are large, the result of the t test is close to what we computed with normal distributions: 0.1676 against 0.168. The t test is so called because it is based on a t distribution rather than a normal distribution, and with 9,146 degrees of freedom the two are nearly identical.
+
+### Exercise 11
+
+To confirm that the normal distribution approximates the sampling distribution of the difference, we can also estimate it by resampling.
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 copies of the `group` column of `live`, stacked, with a `sample` column that numbers the copies. Give every row a pregnancy length drawn at random, with replacement, from the `prglngth` of all the live births, as the null hypothesis says. Calculate the difference in mean `prglngth`, first babies minus others, in each copy. Then calculate the standard deviation of the 1,001 differences, and the proportion of them that are at least 0.078 away from 0. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: the-central-limit-theorem-11
+#| echo: false
+learnr2::question(
+  "To confirm that the normal distribution approximates the sampling distribution of the difference, we can also estimate it by resampling. Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 copies of the group column of live, stacked, with a sample column that numbers the copies. Give every row a pregnancy length drawn at random, with replacement, from the prglngth of all the live births, as the null hypothesis says. Calculate the difference in mean prglngth, first babies minus others, in each copy. Then calculate the standard deviation of the 1,001 differences, and the proportion of them that are at least 0.078 away from 0. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-11-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(group)) |>
+  mutate(prglngth = sample(live$prglngth, n(), replace = TRUE)) |>
+  summarize(diff = mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"]),
+            .by = sample) |>
+  summarize(sd = sd(diff), p_value = mean(abs(diff) >= 0.078))
+```
+
+###
+
+The standard deviation of the 1,001 resampled differences, 0.0576 weeks, is close to the standard error of 0.0565 from the formula, and 18.5% of them are as far from 0 as the observed difference. With 1,001 resamples, a p-value like this is only accurate to about a percentage point either way, while the normal distribution's 0.168 involves no randomness at all.
+
+### Exercise 12
+
+Replace the summary with a plot of the CDF of the 1,001 resampled differences, along with the CDF of a normal distribution with mean 0 and standard deviation 0.0565, drawn as a dashed line. Add dotted vertical lines at the observed difference, positive and negative: 0.078 and -0.078. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: the-central-limit-theorem-12
+#| echo: false
+learnr2::question(
+  "Replace the summary with a plot of the CDF of the 1,001 resampled differences, along with the CDF of a normal distribution with mean 0 and standard deviation 0.0565, drawn as a dashed line. Add dotted vertical lines at the observed difference, positive and negative: 0.078 and -0.078. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-12-answer
+#| echo: true
+#| fig-alt: "Step plot of the CDF of 1,001 resampled differences in mean pregnancy length, from about -0.2 to 0.2 weeks, with a dashed normal CDF and dotted vertical lines at -0.078 and 0.078. The steps lie on the dashed curve, which is near 8% at the left line and near 92% at the right one."
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(group)) |>
+  mutate(prglngth = sample(live$prglngth, n(), replace = TRUE)) |>
+  summarize(diff = mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"]),
+            .by = sample) |>
+  ggplot(aes(x = diff)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 0, sd = 0.0565), linetype = "dashed") +
+  geom_vline(xintercept = c(-0.078, 0.078), linetype = "dotted")
+```
+
+###
+
+In this example, the sample sizes are large and the skewness of the measurements is modest, so the sampling distribution is well approximated by a normal distribution. The p-value is the height of the curve at the left dotted line plus the distance from the curve to 100% at the right one.
+
+### Exercise 13
+
+Improve the plot. Give the resampling and the normal model a legend, show the y-axis as percentages, and add a title, axis labels, a subtitle that states the p-value and whether the resampling agrees with the normal model, and a caption giving the number of resamples, the size of each group, and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: the-central-limit-theorem-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Give the resampling and the normal model a legend, show the y-axis as percentages, and add a title, axis labels, a subtitle that states the p-value and whether the resampling agrees with the normal model, and a caption giving the number of resamples, the size of each group, and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: the-central-limit-theorem-13-answer
+#| echo: true
+#| fig-alt: "Plot of the cumulative proportion of 1,001 resampled differences in mean pregnancy length, first babies minus others, with a dashed normal model and dotted lines at plus and minus 0.078 weeks. The normal model matches the resampling and gives a p-value of 0.168 for the observed difference of 0.078 weeks."
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(group)) |>
+  mutate(prglngth = sample(live$prglngth, n(), replace = TRUE)) |>
+  summarize(diff = mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"]),
+            .by = sample) |>
+  ggplot(aes(x = diff)) +
+  stat_ecdf(aes(color = "Resampling")) +
+  geom_function(aes(color = "Normal model"), fun = pnorm,
+                args = list(mean = 0, sd = 0.0565), linetype = "dashed") +
+  geom_vline(xintercept = c(-0.078, 0.078), linetype = "dotted") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Difference in Mean Pregnancy Length Under the Null Hypothesis",
+       subtitle = "The normal model matches 1,001 resamples, and gives a p-value of 0.168\nfor the observed difference of 0.078 weeks",
+       x = "First Babies Minus Others (weeks)",
+       y = "Cumulative Proportion",
+       color = NULL,
+       caption = "1,001 resamples of 4,413 first babies and 4,735 others\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+Analytic methods are often like a black box: you plug in numbers and they spit out results. Using a computational method as a basis of comparison, as this plot does, provides mutual validation between the computational and analytic results.
+
+###
+
+Taking into account the pros and cons, the book recommends using computational methods during exploration, and looking for opportunities to optimize, such as an analytic method, only if the run time is not acceptable. For many practical problems, the run time of computational methods is not a problem, and there is no need to go further.
+
+## Summary
+
+This tutorial covered [Chapter 14: Analytic Methods](https://allendowney.github.io/ThinkStats/chap14.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to check whether data follow a normal distribution with a normal probability plot, how to compute the sampling distributions of sums, means, and differences from the properties of normal distributions, and how the Central Limit Theorem lets formulas compute standard errors, confidence intervals, and p-values that agree with simulation.
+
+For the penguins, read the study the data come from, Gorman, Williams, and Fraser (2014), ["Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*)"](https://doi.org/10.1371/journal.pone.0090081). For the distributions and tests this tutorial used, see the **stats** package's help pages for [Distributions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Distributions.html) and [`t.test()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/analytic-methods/blob/main/analysis.qmd
+```
+
+###
+
+The *chi-squared statistic* works the same way: under the null hypothesis, its sampling distribution converges to a *chi-squared distribution*, which we can compute efficiently. For the possibly crooked die in the Hypothesis Testing tutorial, whose statistic was 11.6, a chi-squared distribution with 5 degrees of freedom gives a p-value of 0.041, close to the 0.04 found by simulation.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/analytic-methods/
+```
+
+###
+
+Computational methods like resampling and permutation are easier to explain and understand, robust and versatile, and debuggable, but they can be slow, and they don't produce the same results every time. Analytic methods are fast and deterministic, but they are based on assumptions, such as normality and independence, that don't always hold in practice.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "analytic-methods")
+```

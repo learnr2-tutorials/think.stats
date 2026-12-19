@@ -30,6 +30,7 @@ AI, and submit evidence of each step.
 \item \strong{Least Squares} (least-squares): Chapter 10 --- least squares fits, residuals, MSE, the coefficient of determination, bootstrapping a slope, and transforming a variable
 \item \strong{Multiple Regression} (multiple-regression): Chapter 11 --- multiple regression, coefficients and R-squared, correlated explanatory variables, logistic regression, control variables, quadratic terms
 \item \strong{Time Series Analysis} (time-series-analysis): Chapter 12 --- moving averages, seasonal decomposition, training and test series, MAPE, autocorrelation, autoregression, moving-average models, ARIMA forecasts with intervals
+\item \strong{Analytic Methods} (analytic-methods): Chapter 14 --- normal probability plots, sums, means, and differences of normal distributions, standard errors, the Central Limit Theorem, analytic tests of a correlation and a difference in means
 }
 }
 
