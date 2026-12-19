@@ -1,0 +1,1077 @@
+---
+title: "Exploratory Data Analysis"
+subtitle: "Reading survey data, checking it against the codebook, cleaning it, and summarizing 9,038 birth weights."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 1
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 1: Exploratory Data Analysis](https://allendowney.github.io/ThinkStats/chap01.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to read survey data, validate it against the survey's codebook, clean its special values, transform its units, and summarize it with the mean, variance, and standard deviation. The book's code is in Python. These tutorials do the same analyses in R.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `exploratory-data-analysis`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Exploratory Data Analysis"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named exploratory-data-analysis. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Exploratory Data Analysis\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+The thesis of this book is we can use data to answer questions, resolve debates, and make better decisions. As an example, the chapter uses data from the National Survey of Family Growth (NSFG) to answer a question the author heard when he and his wife were expecting their first child: do first babies tend to arrive late?
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+Ask online whether first babies are late and you will find stories: a sister who was early, two friends who both went two weeks overdue. Reports like these are called *anecdotal evidence* because they are based on data that is unpublished and usually personal.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `exploratory-data-analysis` repo. Download `nsfg_preg.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the exploratory-data-analysis repo. Download nsfg_preg.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+nsfg_preg.csv
+```
+
+###
+
+Before downloading NSFG data from the CDC, you have to agree to its terms of use, which include using the data "for statistical reporting and analysis only" and making "no attempt to learn the identity of any person." `nsfg_preg.csv` holds 13 of the 243 variables in the survey's pregnancy file, which the CDC publishes as a fixed-width text file with a separate dictionary describing its columns.
+
+## Reading and validating the data
+
+Since 1973 the U.S. Centers for Disease Control and Prevention (CDC) have conducted the National Survey of Family Growth (NSFG), which is intended to gather "information on family life, marriage and divorce, pregnancy, infertility, use of contraception, and men's and women's health." The NSFG is a *cross-sectional* study, which means that it captures a snapshot of a population at a point in time. This tutorial uses data from Cycle 6, which was conducted from January 2002 to March 2003.
+
+### Exercise 1
+
+Add a chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-1-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+This tibble contains a row for each pregnancy reported by a respondent and a column for each *variable*. A variable can contain responses to a survey question or values that are calculated based on responses to one or more questions.
+
+### Exercise 2
+
+Delete the line that prints `preg`, so that the chunk only reads the data. Start a new chunk that shows the type and first few values of every variable in `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-2
+#| echo: false
+learnr2::question(
+  "Delete the line that prints preg, so that the chunk only reads the data. Start a new chunk that shows the type and first few values of every variable in preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-2-answer
+#| echo: true
+glimpse(preg)
+```
+
+###
+
+`caseid` is the integer ID of the respondent, and `pregordr` is a pregnancy serial number: the code for a respondent's first pregnancy is 1, for the second pregnancy is 2, and so on. The first two rows are both from respondent 1, whose two pregnancies each lasted 39 weeks.
+
+### Exercise 3
+
+Replace the code in that chunk so that it counts the pregnancies reported by each respondent, from most to fewest. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts the pregnancies reported by each respondent, from most to fewest. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-3-answer
+#| echo: true
+preg |>
+  count(caseid, sort = TRUE)
+```
+
+###
+
+The 13,593 pregnancies come from 5,033 *respondents*, the people who participate in a survey, and one of them reported 19. In the NSFG, the target *population* is people in the United States aged 15-44, and the respondents are a *sample*: a subset of that population.
+
+### Exercise 4
+
+`finalwgt` is the sampling weight of the respondent. Replace the code in that chunk so that it calculates the minimum, median, and maximum of `finalwgt`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-4
+#| echo: false
+learnr2::question(
+  "finalwgt is the sampling weight of the respondent. Replace the code in that chunk so that it calculates the minimum, median, and maximum of finalwgt. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-4-answer
+#| echo: true
+preg |>
+  summarize(min = min(finalwgt),
+            median = median(finalwgt),
+            max = max(finalwgt))
+```
+
+###
+
+`finalwgt` is a floating-point value that indicates the number of people in the U.S. population this respondent represents, here anywhere from about 119 to 261,880. The NSFG deliberately *oversamples* Hispanics, African-Americans and teenagers, recruiting them at rates higher than their representation in the U.S. population, so the sample is not *representative* until the weights are taken into account.
+
+### Exercise 5
+
+When working with this kind of data, it is important to be familiar with the *codebook*, which documents the design of the study, the survey questions, and the encoding of the responses. Here is the [NSFG codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NSFG/Cycle6Codebook-Pregnancy.pdf)'s table for `outcome`, which encodes the outcome of each pregnancy:
+
+| Value | Label | Total |
+|---|---|---|
+| 1 | LIVE BIRTH | 9148 |
+| 2 | INDUCED ABORTION | 1862 |
+| 3 | STILLBIRTH | 120 |
+| 4 | MISCARRIAGE | 1921 |
+| 5 | ECTOPIC PREGNANCY | 190 |
+| 6 | CURRENT PREGNANCY | 352 |
+| | Total | 13593 |
+
+Replace the code in that chunk so that it counts the pregnancies with each value of `outcome`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts the pregnancies with each value of outcome, to compare with the codebook's table. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-5-answer
+#| echo: true
+preg |>
+  count(outcome)
+```
+
+###
+
+One way to validate data is to compute basic statistics and compare them with published results. Comparing the results with the published table, we can confirm that the values in `outcome` are correct.
+
+### Exercise 6
+
+`prglngth` is the duration of the pregnancy in weeks. Replace the code in that chunk so that it calculates the average `prglngth` for each `outcome`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-6
+#| echo: false
+learnr2::question(
+  "prglngth is the duration of the pregnancy in weeks. Replace the code in that chunk so that it calculates the average prglngth for each outcome. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-6-answer
+#| echo: true
+preg |>
+  summarize(mean_length = mean(prglngth), .by = outcome)
+```
+
+###
+
+Many of the variables are *recodes*, which means that they are not part of the *raw data* collected by the survey: they are calculated using the raw data. For example, `prglngth` for live births, which average a plausible 38.6 weeks, is equal to the raw variable `wksgest` (weeks of gestation) if it is available, and otherwise is estimated using `mosgest * 4.33` (months of gestation times the average number of weeks in a month).
+
+### Exercise 7
+
+`birthwgt_lb` contains the pounds part of the birth weight of the baby. Replace the code in that chunk with a bar chart of the number of pregnancies with each value of `birthwgt_lb`, leaving out missing values. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reading-and-validating-the-data-7
+#| echo: false
+learnr2::question(
+  "birthwgt_lb contains the pounds part of the birth weight of the baby. Replace the code in that chunk with a bar chart of the number of pregnancies with each value of birthwgt_lb, leaving out missing values. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-7-answer
+#| echo: true
+#| fig-alt: "Bar chart of the count of each value of birthwgt_lb. Nearly all the bars are crowded between 0 and 15, peaking above 3,000 at 7, while the x-axis runs to 100 because of a small bar near 99."
+preg |>
+  drop_na(birthwgt_lb) |>
+  ggplot(aes(x = birthwgt_lb)) +
+  geom_bar()
+```
+
+###
+
+The bars crowd into the left edge because the x-axis runs to 100, to make room for a small bar near 99. No baby weighs 99 pounds, so that value must mean something else.
+
+### Exercise 8
+
+Here is the codebook's table for `birthwgt_lb`:
+
+| Value | Label | Total |
+|---|---|---|
+| . | inapplicable | 4449 |
+| 0-5 | UNDER 6 POUNDS | 1125 |
+| 6 | 6 POUNDS | 2223 |
+| 7 | 7 POUNDS | 3049 |
+| 8 | 8 POUNDS | 1889 |
+| 9-95 | 9 POUNDS OR MORE | 799 |
+| 97 | Not ascertained | 1 |
+| 98 | REFUSED | 1 |
+| 99 | DON'T KNOW | 57 |
+| | Total | 13593 |
+
+Replace the code in that chunk so that it counts the pregnancies with each value of `birthwgt_lb`, including missing values, and shows every row. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts the pregnancies with each value of birthwgt_lb, including missing values, and shows every row, to compare with the codebook's table. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-8-answer
+#| echo: true
+preg |>
+  count(birthwgt_lb) |>
+  print(n = Inf)
+```
+
+###
+
+Birth weight is only recorded for pregnancies that ended in a live birth, and the 4,449 missing values match the codebook's inapplicable cases. The counts for 6, 7, and 8 pounds are consistent with the codebook, and so are the codes 97, 98, and 99, for the cases where the question was not asked, the respondent did not answer, and the respondent did not know.
+
+### Exercise 9
+
+Replace the code in that chunk so that it calculates the total number of pregnancies with a `birthwgt_lb` from 0 to 5 pounds. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the total number of pregnancies with a birthwgt_lb from 0 to 5 pounds. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-9-answer
+#| echo: true
+preg |>
+  filter(birthwgt_lb <= 5) |>
+  count()
+```
+
+###
+
+The total, 1,125, is consistent with the codebook. The codebook's 799 babies of "9 POUNDS OR MORE" include one of 51 pounds, a value that is clearly wrong.
+
+### Exercise 10
+
+Replace the code in that chunk so that it first replaces the values 51, 97, 98, and 99 in `birthwgt_lb` with missing values, and then counts the pregnancies with each value of `birthwgt_lb`, including missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it first replaces the values 51, 97, 98, and 99 in birthwgt_lb with missing values, and then counts the pregnancies with each value of birthwgt_lb, including missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-10-answer
+#| echo: true
+preg |>
+  mutate(birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb)) |>
+  count(birthwgt_lb)
+```
+
+###
+
+The 60 special values have joined the 4,449 missing ones, for 4,509 in all. When you read data like this, you often have to check for errors and deal with special values, and operations like this are called *data cleaning*.
+
+### Exercise 11
+
+Replace the count in that chunk with a bar chart of the number of pregnancies with each value of the cleaned `birthwgt_lb`, leaving out missing values. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reading-and-validating-the-data-11
+#| echo: false
+learnr2::question(
+  "Replace the count in that chunk with a bar chart of the number of pregnancies with each value of the cleaned birthwgt_lb, leaving out missing values. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-11-answer
+#| echo: true
+#| fig-alt: "Bar chart of the count of each value of the cleaned birthwgt_lb, from 0 to 15 pounds. It peaks above 3,000 at 7 pounds and falls off on both sides, more slowly to the left than to the right."
+preg |>
+  mutate(birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb)) |>
+  drop_na(birthwgt_lb) |>
+  ggplot(aes(x = birthwgt_lb)) +
+  geom_bar()
+```
+
+###
+
+With the special values gone, the x-axis ends at 15 pounds, and the shape of the data appears: a single peak at 7 pounds, with 3,049 babies. The left side falls off more slowly than the right, down to 8 babies recorded at 0 pounds.
+
+### Exercise 12
+
+Improve the bar chart. Put a tick at every pound on the x-axis. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: reading-and-validating-the-data-12
+#| echo: false
+learnr2::question(
+  "Improve the bar chart. Put a tick at every pound on the x-axis. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: reading-and-validating-the-data-12-answer
+#| echo: true
+#| fig-alt: "Bar chart of the number of babies at each whole-pound birth weight, from 0 to 15 pounds. Most babies weighed 6, 7, or 8 pounds at birth, with the tallest bar, above 3,000, at 7 pounds."
+preg |>
+  mutate(birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb)) |>
+  drop_na(birthwgt_lb) |>
+  ggplot(aes(x = birthwgt_lb)) +
+  geom_bar() +
+  scale_x_continuous(breaks = 0:15) +
+  theme_minimal() +
+  labs(title = "Birth Weights in the NSFG, in Whole Pounds",
+       subtitle = "Most babies weighed 6, 7, or 8 pounds at birth",
+       x = "Birth Weight (pounds)",
+       y = "Babies",
+       caption = "9,084 live births with a known weight\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+The 7,161 babies at 6, 7, or 8 pounds are 79% of the 9,084. Each bar hides the ounces, which sit in a separate column, `birthwgt_oz`: a baby counted at 7 pounds weighed anywhere from 7 pounds to 7 pounds 15 ounces.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Validate the NSFG birth weights
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: reading-and-validating-the-data-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Validate the NSFG birth weights In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+5d1e9b2 (HEAD -> main, origin/main) Validate the NSFG birth weights
+a7c03f4 Initial commit
+```
+
+###
+
+When data is exported from one software environment and imported into another, errors might be introduced. If you invest time to validate the data, you can save time later and avoid errors.
+
+## Transformation and summary statistics
+
+As another kind of data cleaning, sometimes we have to convert data into different formats, and perform other calculations. A *statistic* is a number derived from a dataset, usually intended to quantify some aspect of the data.
+
+### Exercise 1
+
+`agepreg` contains the mother's age at the end of the pregnancy. Start a new chunk that calculates the mean of `agepreg`, leaving out missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-1
+#| echo: false
+learnr2::question(
+  "agepreg contains the mother's age at the end of the pregnancy. Start a new chunk that calculates the mean of agepreg, leaving out missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-1-answer
+#| echo: true
+preg |>
+  summarize(mean_age = mean(agepreg, na.rm = TRUE))
+```
+
+###
+
+No group of mothers averages 2,469 years old. According to the codebook, `agepreg` is an integer number of centiyears (hundredths of a year), so 2,469 means 24.69 years.
+
+### Exercise 2
+
+Replace the code in that chunk so that it converts `agepreg` to years and then calculates its mean, leaving out missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it converts agepreg to years and then calculates its mean, leaving out missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-2-answer
+#| echo: true
+preg |>
+  mutate(agepreg = agepreg / 100) |>
+  summarize(mean_age = mean(agepreg, na.rm = TRUE))
+```
+
+###
+
+Now the average is more credible: 24.7 years. The 352 missing ages belong to the 352 current pregnancies, which had not yet ended when the respondent was interviewed.
+
+### Exercise 3
+
+`birthwgt_oz` contains the ounces part of the birth weight. Replace the code in that chunk so that it counts the pregnancies with each value of `birthwgt_oz`, including missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-3
+#| echo: false
+learnr2::question(
+  "birthwgt_oz contains the ounces part of the birth weight. Replace the code in that chunk so that it counts the pregnancies with each value of birthwgt_oz, including missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-3-answer
+#| echo: true
+preg |>
+  count(birthwgt_oz)
+```
+
+###
+
+The ounces run from 0 to 15, as they should, followed by the same special codes as the pounds: 1 case of 97, 1 of 98, and 46 of 99. They need the same cleaning before pounds and ounces can be combined.
+
+### Exercise 4
+
+Replace the code in that chunk so that it creates a tibble named `preg_clean` from `preg`, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then calculate the mean of `totalwgt_lb`, leaving out missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then calculate the mean of totalwgt_lb, leaving out missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-4-answer
+#| echo: true
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+preg_clean |>
+  summarize(mean_weight = mean(totalwgt_lb, na.rm = TRUE))
+```
+
+###
+
+The average of the result seems plausible: about 7.3 pounds. `totalwgt_lb` is missing whenever either part is, so the 51-pound baby, whose ounces were recorded as 6, has no total weight.
+
+### Exercise 5
+
+Delete the lines that calculate the mean, so that the chunk only creates `preg_clean`. Start a new chunk that counts the babies whose `totalwgt_lb` is not missing. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-5
+#| echo: false
+learnr2::question(
+  "Delete the lines that calculate the mean, so that the chunk only creates preg_clean. Start a new chunk that counts the babies whose totalwgt_lb is not missing. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-5-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(n = n())
+```
+
+###
+
+9,038 babies have a known weight in pounds and ounces, 46 fewer than the 9,084 with known pounds, because some respondents knew the pounds but not the ounces. The count is the simplest statistic, and others include the mean, variance, and standard deviation.
+
+### Exercise 6
+
+Replace the code in that chunk so that it calculates, for the babies with a known `totalwgt_lb`, their number, the sum of their weights, and the mean weight twice: once as the sum divided by the number, and once with R's own mean function. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-6
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates, for the babies with a known totalwgt_lb, their number, the sum of their weights, and the mean weight twice: once as the sum divided by the number, and once with R's own mean function. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-6-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(n = n(),
+            total = sum(totalwgt_lb),
+            mean_by_hand = total / n,
+            mean = mean(totalwgt_lb))
+```
+
+###
+
+In this dataset, the average birth weight is about 7.3 pounds. Dividing the sum, 65,667 pounds, by the count, 9,038 babies, gives the same 7.27 as `mean()`.
+
+### Exercise 7
+
+The variance of a set of values is the mean of the squared deviations, which are the distances of each value from the mean. Replace the code in that chunk so that it calculates the variance of the known values of `totalwgt_lb` that way, by hand. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-7
+#| echo: false
+learnr2::question(
+  "The variance of a set of values is the mean of the squared deviations, which are the distances of each value from the mean. Replace the code in that chunk so that it calculates the variance of the known values of totalwgt_lb that way, by hand. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-7-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(variance = mean((totalwgt_lb - mean(totalwgt_lb))^2))
+```
+
+###
+
+*Variance* is a statistic that quantifies the spread of a set of values. In this dataset, the variance of the birth weights is about 1.98, but that value is hard to interpret: for one thing, it is in units of pounds squared.
+
+### Exercise 8
+
+Add two columns to that summary: the variance from R's own variance function, and the difference between that and the variance by hand. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-8
+#| echo: false
+learnr2::question(
+  "Add two columns to that summary: the variance from R's own variance function, and the difference between that and the variance by hand. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-8-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(variance = mean((totalwgt_lb - mean(totalwgt_lb))^2),
+            var = var(totalwgt_lb),
+            difference = var - variance)
+```
+
+###
+
+The result is slightly different, by 0.000219, because `var()` divides by `n - 1` rather than `n`. That's because there are two ways to compute the variance of a sample, depending on what you are trying to do, but in practice it usually doesn't matter.
+
+### Exercise 9
+
+Replace the code in that chunk so that it calculates the standard deviation of the known values of `totalwgt_lb` twice: as the square root of the variance by hand, and with R's own standard deviation function. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the standard deviation of the known values of totalwgt_lb twice: as the square root of the variance by hand, and with R's own standard deviation function. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-9-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(sd_by_hand = sqrt(mean((totalwgt_lb - mean(totalwgt_lb))^2)),
+            sd = sd(totalwgt_lb))
+```
+
+###
+
+A better option than the variance is the *standard deviation*, which is the square root of variance and is in pounds, like the data. In this dataset, the standard deviation of birth weights is about 1.4 pounds.
+
+### Exercise 10
+
+Replace the code in that chunk so that it calculates the proportion of the known birth weights that are within one standard deviation of the mean, and the proportion within two. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the proportion of the known birth weights that are within one standard deviation of the mean, and the proportion within two. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-10-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(within_one = mean(abs(totalwgt_lb - mean(totalwgt_lb)) <= sd(totalwgt_lb)),
+            within_two = mean(abs(totalwgt_lb - mean(totalwgt_lb)) <= 2 * sd(totalwgt_lb)))
+```
+
+###
+
+Informally, values that are one or two standard deviations from the mean are common, and values farther from the mean are rare. Here 75% of birth weights are within one standard deviation of the mean, and 95% are within two.
+
+### Exercise 11
+
+To work with data effectively, you have to think on two levels at the same time: the level of statistics and the level of context. Replace the code in that chunk so that it shows `pregordr`, `outcome`, and `prglngth` for every pregnancy reported by the respondent with `caseid` 10229. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: transformation-and-summary-statistics-11
+#| echo: false
+learnr2::question(
+  "To work with data effectively, you have to think on two levels at the same time: the level of statistics and the level of context. Replace the code in that chunk so that it shows pregordr, outcome, and prglngth for every pregnancy reported by the respondent with caseid 10229. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-11-answer
+#| echo: true
+preg_clean |>
+  filter(caseid == 10229) |>
+  select(pregordr, outcome, prglngth)
+```
+
+###
+
+Statistically this respondent is not unusual: pregnancy loss is common, and there are other respondents who reported as many instances. But remembering the context, this data tells the story of a woman who was pregnant six times, each time ending in miscarriage (code 4), and whose seventh and most recent pregnancy ended in a live birth.
+
+### Exercise 12
+
+Replace the code in that chunk with a histogram of `totalwgt_lb`, leaving out missing values, with bins half a pound wide. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: transformation-and-summary-statistics-12
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a histogram of totalwgt_lb, leaving out missing values, with bins half a pound wide. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-12-answer
+#| echo: true
+#| fig-alt: "Histogram of totalwgt_lb in half-pound bins. It peaks between 7 and 8 pounds, and its tail to the left, down to nearly 0 pounds, is longer than its tail to the right, which ends near 15 pounds."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  ggplot(aes(x = totalwgt_lb)) +
+  geom_histogram(binwidth = 0.5)
+```
+
+###
+
+With the ounces added, the weights fill in the gaps between whole pounds, and the peak sits between 7 and 8 pounds, around the mean of 7.27. The long tail on the left is babies born small: 60% of the 757 babies under 5.5 pounds were born before 37 weeks.
+
+### Exercise 13
+
+Improve the histogram. Add a title, axis labels, a subtitle that states the mean and how many birth weights are within one standard deviation of it, and a caption giving the number of babies and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: transformation-and-summary-statistics-13
+#| echo: false
+learnr2::question(
+  "Improve the histogram. Add a title, axis labels, a subtitle that states the mean and how many birth weights are within one standard deviation of it, and a caption giving the number of babies and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: transformation-and-summary-statistics-13-answer
+#| echo: true
+#| fig-alt: "Histogram of birth weight in pounds, in half-pound bins, for 9,038 babies. The average baby weighed 7.3 pounds, and 75% of babies were within 1.4 pounds of that average, with a longer tail of light babies than of heavy ones."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  ggplot(aes(x = totalwgt_lb)) +
+  geom_histogram(binwidth = 0.5) +
+  theme_minimal() +
+  labs(title = "Birth Weights in the NSFG",
+       subtitle = "The average baby weighed 7.3 pounds, and 75% were within 1.4 pounds of it",
+       x = "Birth Weight (pounds)",
+       y = "Babies",
+       caption = "9,038 live births with a known weight\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+The mean and the standard deviation summarize the 9,038 weights in two numbers, and the histogram shows what they leave out: the long tail of light babies. The same statistics, computed for the pregnancy lengths of first babies and of others, are how the book goes on to answer whether first babies arrive late.
+
+###
+
+Each row in the NSFG dataset represents a person who provided honest answers to many personal and difficult questions. We can use this data to answer statistical questions about family life, reproduction, and health, and at the same time, we have an obligation to consider the people represented by the data, and to afford them respect and gratitude.
+
+## Summary
+
+This tutorial covered [Chapter 1: Exploratory Data Analysis](https://allendowney.github.io/ThinkStats/chap01.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to read survey data, validate it against the survey's codebook, clean its special values, transform its units, and summarize it with the mean, variance, and standard deviation.
+
+For every variable in the pregnancy file, its question, its codes, and its published counts, read the [NSFG Cycle 6 pregnancy codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NSFG/Cycle6Codebook-Pregnancy.pdf). For the survey's design and its later cycles, visit the [NSFG's home page](https://www.cdc.gov/nchs/nsfg/) at the CDC.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/exploratory-data-analysis/blob/main/analysis.qmd
+```
+
+###
+
+Data collection, descriptive statistics, and exploratory data analysis are the first of the tools of statistics this book uses to address the limitations of anecdotes. By performing these steps with care to avoid pitfalls, we can reach conclusions that are more justified and more likely to be correct.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/exploratory-data-analysis/
+```
+
+###
+
+`birthord` is a serial number for live births: the code for a respondent's first child is 1, and so on. Splitting the live births by `birthord` into first babies and others is the next step toward the question that opened the chapter.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "exploratory-data-analysis")
+```

@@ -60,6 +60,23 @@ Each chapter's tutorial:
 
 - **Reference tutorial:** `inst/tutorials/exploratory-data-analysis/`. Copy its
   patterns.
+- **The NSFG extract.** `exploratory-data-analysis/data/nsfg_preg.csv` holds all
+  13,593 rows of the 2002 pregnancy file and the 13 variables the book uses in any
+  chapter, exactly as coded in the raw file: `agepreg` in centiyears, the special
+  codes 97 to 99 and the one 51-pound baby kept. Its `data/README.txt` holds the R
+  code that builds it. A later tutorial that uses the pregnancy data copies both files
+  into its own `data/` and has students redo the cleaning, with the same names: `preg`
+  for the raw tibble, `preg_clean` for the cleaned one (`agepreg / 100`; birth-weight
+  codes 51, 97, 98, and 99 and ounce codes 97 to 99 set to `NA` with
+  `if_else(x %in% c(...), NA, x)`; `totalwgt_lb = birthwgt_lb + birthwgt_oz / 16`).
+  Never ship a pre-cleaned copy.
+- **Reading data.** `read_csv("data/<file>.csv", show_col_types = FALSE)`, in a data
+  chunk of its own. Nothing is cached unless it is slow.
+- **Plots.** Every plot uses `theme_minimal()`. A distribution plot drops missing
+  values and says how many it kept in its caption, in the form `"9,038 live births
+  with a known weight\nSource: National Survey of Family Growth, 2002-2003"`.
+- **Long counts.** A count with more than 20 rows is printed whole (`print(n = Inf)`),
+  and the prompt says so.
 - **R, not Python.** Every answer chunk is R. The tutorials follow the book's
   chapters, order, data, and ideas, and do each analysis the way an R user would:
   the tidyverse for data and plots, base R's `stats` functions (`ecdf()`, `dnorm()`,

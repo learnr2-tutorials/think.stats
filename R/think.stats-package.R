@@ -11,6 +11,7 @@
 #'
 #' @section Tutorials:
 #' \itemize{
+#'   \item \strong{Exploratory Data Analysis} (exploratory-data-analysis): Chapter 1 --- the NSFG, codebook validation, data cleaning, unit transformation, mean, variance, and standard deviation
 #' }
 #'
 #' @section Running Tutorials:

@@ -1,4 +1,9 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 1, *Exploratory Data Analysis* (`exploratory-
+  data-analysis`), the package's reference tutorial, with `nsfg_preg.csv`, the
+  extract of the National Survey of Family Growth pregnancy file that later
+  tutorials reuse.
+
 * First version: the package, its tests, and its project guide, with one
   tutorial planned for each chapter of *Think Stats: Exploratory Data Analysis in Python*.
