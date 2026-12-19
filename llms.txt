@@ -156,6 +156,14 @@ Each is listed here when it is added.
   moving average, and fitting the same seasonal ARIMA model with
   [`arima()`](https://rdrr.io/r/stats/arima.html), whose forecast misses
   by 3.4% with every month inside its 95% interval.
+- *Survival Analysis* (“survival-analysis”). Chapter 13: survival,
+  hazard and cumulative hazard functions for 50 light bulbs, finding
+  that the hazard is highest between 1,500 and 2,000 hours; then a
+  weighted bootstrap and Kaplan-Meier estimation of women’s age at first
+  marriage in ten NSFG cycles, where handling censoring cuts the
+  estimated share of 1960s-born women who never marry from about 35% to
+  10%, and 101 resamples show each generation since the 1940s marrying
+  later than the one before.
 - *Analytic Methods* (“analytic-methods”). Chapter 14: normal
   probability plots and the algebra of normal distributions, used to
   compute the sampling distribution of the difference in mean weight

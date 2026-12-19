@@ -66,6 +66,11 @@ using AI, and submit evidence of each step.
   autocorrelation, autoregression, moving-average models, ARIMA
   forecasts with intervals
 
+- **Survival Analysis** (survival-analysis): Chapter 13 — survival
+  functions, hazard and cumulative hazard functions, cohorts, sampling
+  weights and the weighted bootstrap, censored data, Kaplan-Meier
+  estimation, resampled survival curves
+
 - **Analytic Methods** (analytic-methods): Chapter 14 — normal
   probability plots, sums, means, and differences of normal
   distributions, standard errors, the Central Limit Theorem, analytic
