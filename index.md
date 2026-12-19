@@ -133,6 +133,14 @@ Each is listed here when it is added.
   the second tests standard deviations, a correlation and a possibly
   crooked die, finding that the die’s p-value is 0.13 with one test
   statistic and 0.04 with the chi-squared statistic.
+- *Least Squares* (“least-squares”). Chapter 10: fitting a straight line
+  by least squares, measuring its errors with residuals, mean squared
+  error and R², and showing its uncertainty by bootstrapping. The first
+  topic fits body mass to flipper length for 151 Adélie penguins, finds
+  the line explains only 22% of the variation, and shows 101 bootstrap
+  fits fanning out at the extremes; the second fits weight to height for
+  395,832 BRFSS adults and finds that a line fit to log weight follows
+  the skewed data better and curves upward on the original scale.
 - *Multiple Regression* (“multiple-regression”). Chapter 11: fitting
   linear models with several explanatory variables to Adélie penguin
   measurements, finding that correlated predictors add less R² than

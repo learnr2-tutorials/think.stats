@@ -2,6 +2,9 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 10, *Least Squares* (`least-squares`),
+  which shares the penguins and BRFSS extracts.
+
 - Added the tutorial for Chapter 11, *Multiple Regression*
   (`multiple- regression`), with the Palmer penguins and the NSFG birth
   weights. The package now requires R 4.2, for the `_` placeholder in
