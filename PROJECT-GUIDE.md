@@ -88,6 +88,13 @@ Each chapter’s tutorial:
   the same names: `brfss` for the raw tibble, `brfss_clean` for the
   cleaned one (`if_else(wtkg2 == 99999, NA, wtkg2 / 100)`, and the same
   for height’s codes).
+- **The NLSY97 extract.** `relationships/data/nlsy97.csv` holds the five
+  columns of the book’s `nlsy97-extract.csv.gz` that Chapter 7 uses,
+  with the survey’s own column names (`R0000100`, …) and raw codes (-3
+  to -5, and SAT scores below 200). Students rename and clean them, as
+  the book does. A later tutorial copies the file and repeats that work.
+  The book redistributes its excerpt “with their permission”; ours is a
+  subset of it.
 - **Comparing data with a model.** Discrete data: a `count()` table with
   a `proportion` column beside the model’s
   [`dbinom()`](https://rdrr.io/r/stats/Binomial.html) or

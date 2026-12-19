@@ -35,6 +35,11 @@ using AI, and submit evidence of each step.
   goals; normal and lognormal models of pumpkin, birth, and adult
   weights
 
+- **Relationships Between Variables** (relationships): Chapter 7 —
+  scatter plots, overplotting and jittering, decile plots, standard
+  scores, Pearson correlation, correlation matrices, rank (Spearman)
+  correlation, correlation and causation
+
 ## Running Tutorials
 
 To run a tutorial, use:

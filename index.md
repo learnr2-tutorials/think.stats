@@ -103,3 +103,12 @@ Each is listed here when it is added.
   second; then simulated pumpkins, NSFG birth weights (normal, which
   misses the lightest babies), and BRFSS adult weights, which turn out
   to be lognormal.
+- *Relationships Between Variables* (“relationships”). Chapter 7:
+  scatter plots, decile plots, and correlation, using the NLSY97. The
+  first topic cleans the survey’s missing-data codes and builds a
+  scatter plot and then a decile plot of SAT math against SAT verbal
+  scores, which go together almost linearly; the second builds
+  correlation from standard scores, finds the income cap and the zero
+  incomes, and shows that rank correlation (0.38) beats Pearson
+  correlation (0.30) for 9th-grade math scores against family income at
+  40.
