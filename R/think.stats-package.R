@@ -16,6 +16,7 @@
 #'   \item \strong{Probability Mass Functions} (probability-mass-functions): Chapter 3 --- PMFs, normalizing, the mean and variance of a PMF, the class size paradox, comparing first babies and others
 #'   \item \strong{Cumulative Distribution Functions} (cumulative-distributions): Chapter 4 --- percentile ranks and percentiles, CDFs and their inverse, robust percentile-based statistics, comparing distributions with CDFs
 #'   \item \strong{Modeling Distributions} (modeling-distributions): Chapter 5 --- binomial, Poisson, and exponential models of skeet hits and hockey goals; normal and lognormal models of pumpkin, birth, and adult weights
+#'   \item \strong{Relationships Between Variables} (relationships): Chapter 7 --- scatter plots, overplotting and jittering, decile plots, standard scores, Pearson correlation, correlation matrices, rank (Spearman) correlation, correlation and causation
 #' }
 #'
 #' @section Running Tutorials:

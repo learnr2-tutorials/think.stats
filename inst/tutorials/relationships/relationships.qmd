@@ -1,0 +1,1113 @@
+---
+title: "Relationships Between Variables"
+subtitle: "Scatter plots, decile plots, and correlation, from SAT scores in 12th grade to family income at 40."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 7
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 7: Relationships Between Variables](https://allendowney.github.io/ThinkStats/chap07.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to show the relationship between two variables with scatter plots and decile plots, how to quantify its strength with the Pearson correlation coefficient and with rank correlation, and why correlation alone does not tell you what causes what.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `relationships`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Relationships Between Variables"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named relationships. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Relationships Between Variables\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+So far the book has only looked at one variable at a time. Two variables are related if knowing one gives you information about the other: height and weight are related, for example, because people who are taller tend to be heavier.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+Base R computes both kinds of correlation in this tutorial, with no extra package. **[corrr](https://corrr.tidymodels.org/)** returns correlations as a tibble, and **[GGally](https://ggobi.github.io/ggally/)** draws a scatter plot for every pair of variables in a dataset at once.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `relationships` repo. Download `nlsy97.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/relationships/data/nlsy97.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the relationships repo. Download nlsy97.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/relationships/data/nlsy97.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+nlsy97.csv
+```
+
+###
+
+The data comes from the National Longitudinal Survey of Youth 1997 (NLSY97), which "follows the lives of a sample of 8,984 American youth born between 1980-84". The book's author made an excerpt of the survey with the NLS Investigator, which he redistributes with the survey's permission, and `nlsy97.csv` holds 5 of its 34 columns.
+
+## Scatter plots and decile plots
+
+If you meet someone who is unusually good at math, do you expect their verbal skills to be better or worse than average? The NLSY97 includes the participants' scores on the SAT, and because test-takers get separate scores for the math and verbal sections, we can use this data to explore the relationship between mathematical and verbal ability.
+
+### Exercise 1
+
+Add a chunk that reads `data/nlsy97.csv` into a tibble named `nlsy`, keeping the message about column types out of the rendered page, and prints `nlsy`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/nlsy97.csv into a tibble named nlsy, keeping the message about column types out of the rendered page, and prints nlsy. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-1-answer
+#| echo: true
+nlsy <- read_csv("data/nlsy97.csv", show_col_types = FALSE)
+
+nlsy
+```
+
+###
+
+The tibble contains one row for each of the 8,984 participants in the survey and one column for each of the 5 variables in the file. The column names are the NLSY's reference numbers, which don't mean much by themselves.
+
+### Exercise 2
+
+In that chunk, before printing, give the columns more interpretable names:
+
+- `R0000100`, the participant's ID, becomes `id`,
+- `R1318200`, the participant's score on the math section of the Peabody Individual Achievement Test (PIAT), becomes `piat_math`,
+- `R9793800`, the SAT verbal score, becomes `sat_verbal`,
+- `R9793900`, the SAT math score, becomes `sat_math`, and
+- `U4949700`, the participant's family income in 2021, becomes `income`.
+
+Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-2
+#| echo: false
+learnr2::question(
+  "In that chunk, before printing, give the columns more interpretable names: R0000100, the participant's ID, becomes id, R1318200, the participant's score on the math section of the Peabody Individual Achievement Test (PIAT), becomes piat_math, R9793800, the SAT verbal score, becomes sat_verbal, R9793900, the SAT math score, becomes sat_math, and U4949700, the participant's family income in 2021, becomes income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-2-answer
+#| echo: true
+nlsy <- read_csv("data/nlsy97.csv", show_col_types = FALSE) |>
+  rename(id = R0000100,
+         piat_math = R1318200,
+         sat_verbal = R9793800,
+         sat_math = R9793900,
+         income = U4949700)
+
+nlsy
+```
+
+###
+
+No test score or income is negative, but many of these values are. The NLSY uses negative numbers as special codes for missing data: -1 for a refusal, -2 for "don't know", -3 for an invalid skip, -4 for a valid skip (a question that did not apply), and -5 for a participant who was not interviewed that year.
+
+### Exercise 3
+
+Each SAT section is scored from 200 to 800. Replace the line that prints `nlsy` with code that counts the participants with each value of `sat_verbal` below 200. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-3
+#| echo: false
+learnr2::question(
+  "Each SAT section is scored from 200 to 800. Replace the line that prints nlsy with code that counts the participants with each value of sat_verbal below 200. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-3-answer
+#| echo: true
+nlsy <- read_csv("data/nlsy97.csv", show_col_types = FALSE) |>
+  rename(id = R0000100,
+         piat_math = R1318200,
+         sat_verbal = R9793800,
+         sat_math = R9793900,
+         income = U4949700)
+
+nlsy |>
+  filter(sat_verbal < 200) |>
+  count(sat_verbal)
+```
+
+###
+
+7,572 participants have the code -4, a valid skip, and 6 more have -3: the NLSY has no SAT verbal score for any of them. Another 6 have scores from 14 to 62, which is not possible because 200 is the lowest score, and `sat_math` has 8 such values of its own.
+
+### Exercise 4
+
+In that chunk, before the count, replace the codes -1 to -5 with missing values in every column, and replace the values below 200 in `sat_verbal` and `sat_math` with missing values. Then replace the count with code that counts the participants who have both SAT scores. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-4
+#| echo: false
+learnr2::question(
+  "In that chunk, before the count, replace the codes -1 to -5 with missing values in every column, and replace the values below 200 in sat_verbal and sat_math with missing values. Then replace the count with code that counts the participants who have both SAT scores. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-4-answer
+#| echo: true
+nlsy <- read_csv("data/nlsy97.csv", show_col_types = FALSE) |>
+  rename(id = R0000100,
+         piat_math = R1318200,
+         sat_verbal = R9793800,
+         sat_math = R9793900,
+         income = U4949700) |>
+  mutate(across(everything(), \(x) if_else(x %in% -5:-1, NA, x)),
+         across(c(sat_verbal, sat_math), \(x) if_else(x < 200, NA, x)))
+
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  count()
+```
+
+###
+
+Only 1,398 of the 8,984 participants, about 16%, have valid scores on both sections. Everything this topic finds about SAT scores comes from those 1,398, not from the whole sample.
+
+### Exercise 5
+
+Delete the count, so that the chunk only reads and cleans `nlsy`. Start a new chunk that calculates, for the participants with both SAT scores, the mean and the standard deviation of each score. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-5
+#| echo: false
+learnr2::question(
+  "Delete the count, so that the chunk only reads and cleans nlsy. Start a new chunk that calculates, for the participants with both SAT scores, the mean and the standard deviation of each score. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-5-answer
+#| echo: true
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  summarize(verbal_mean = mean(sat_verbal),
+            verbal_sd = sd(sat_verbal),
+            math_mean = mean(sat_math),
+            math_sd = sd(sat_math))
+```
+
+###
+
+SAT scores are standardized so the mean is 500 and the standard deviation is 100. In the NLSY sample, the means and standard deviations are close to these values: 502 and 108 for the verbal section, and 503 and 110 for math.
+
+### Exercise 6
+
+Replace the code in that chunk with a scatter plot of `sat_math` against `sat_verbal`, for the participants with both scores. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-6
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a scatter plot of sat_math against sat_verbal, for the participants with both scores. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-6-answer
+#| echo: true
+#| fig-alt: "Scatter plot of SAT math score against SAT verbal score, both from 200 to 800. The points form a dense cloud that rises from lower left to upper right, with large points overlapping heavily in the middle."
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  ggplot(aes(x = sat_verbal, y = sat_math)) +
+  geom_point()
+```
+
+###
+
+People who do well on one section of the test tend to do better on the other, too. However, this plot is *overplotted*, which means there are a lot of overlapping points, which can create a misleading impression of the relationship: overplotting tends to give too much visual weight to outliers.
+
+### Exercise 7
+
+Make the points smaller, so they overlap less. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-7
+#| echo: false
+learnr2::question(
+  "Make the points smaller, so they overlap less. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-7-answer
+#| echo: true
+#| fig-alt: "Scatter plot of SAT math score against SAT verbal score with small points. The points sit on a regular grid of rows and columns, 10 points apart, in a cloud that rises from lower left to upper right."
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  ggplot(aes(x = sat_verbal, y = sat_math)) +
+  geom_point(size = 0.5)
+```
+
+###
+
+Now we can see that the points are aligned in rows and columns, because scores are rounded off to the nearest multiple of 10. Some information is lost in the process, and each point on the grid can stand for many participants.
+
+### Exercise 8
+
+We can't get that information back, but we can minimize the effect on the scatter plot by *jittering* the data, which means adding random noise to reverse the effect of rounding off. Jitter the points by up to 5 points in each direction, so that a score of 500 could appear anywhere from 495 to 505. Set the random seed to 17 at the start of the chunk. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-8
+#| echo: false
+learnr2::question(
+  "We can't get that information back, but we can minimize the effect on the scatter plot by jittering the data, which means adding random noise to reverse the effect of rounding off. Jitter the points by up to 5 points in each direction, so that a score of 500 could appear anywhere from 495 to 505. Set the random seed to 17 at the start of the chunk. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-8-answer
+#| echo: true
+#| fig-alt: "Scatter plot of jittered SAT math score against jittered SAT verbal score with small points. The grid is gone, and the points form a cloud that rises from lower left to upper right, still crowded in the middle."
+set.seed(17)
+
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  ggplot(aes(x = sat_verbal, y = sat_math)) +
+  geom_jitter(width = 5, height = 5, size = 0.5)
+```
+
+###
+
+Jittering reduces the visual effect of rounding and makes the shape of the relationship clearer. But in general you should only jitter data for purposes of visualization and avoid using jittered data for analysis.
+
+### Exercise 9
+
+Even after adjusting the size of the points and jittering the data, there is still some overplotting. Make the points partly transparent, with an alpha of 0.2. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-9
+#| echo: false
+learnr2::question(
+  "Even after adjusting the size of the points and jittering the data, there is still some overplotting. Make the points partly transparent, with an alpha of 0.2. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-9-answer
+#| echo: true
+#| fig-alt: "Scatter plot of jittered SAT math score against jittered SAT verbal score with small, partly transparent points. The cloud is darkest in the middle, around 500 on both sections, and fades toward the corners, along a band rising from lower left to upper right."
+set.seed(17)
+
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  ggplot(aes(x = sat_verbal, y = sat_math)) +
+  geom_jitter(width = 5, height = 5, size = 0.5, alpha = 0.2)
+```
+
+###
+
+With transparency, overlapping data points look darker, so darkness is proportional to density. In general, it takes some trial and error to adjust point sizes, transparency, and jittering to find the best visual representation of the relationship between variables.
+
+### Exercise 10
+
+Scatter plots provide a general impression of the relationship between variables, but there are other visualizations that provide more insight into the nature of the relationship. One of them is a *decile plot*.
+
+Replace the code in that chunk so that it sorts the participants with both SAT scores by verbal score, divides them into 10 equal groups, called *deciles*, numbered 1 to 10 in a column named `decile`, and counts the participants in each decile. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-10
+#| echo: false
+learnr2::question(
+  "Scatter plots provide a general impression of the relationship between variables, but there are other visualizations that provide more insight into the nature of the relationship. One of them is a decile plot. Replace the code in that chunk so that it sorts the participants with both SAT scores by verbal score, divides them into 10 equal groups, called deciles, numbered 1 to 10 in a column named decile, and counts the participants in each decile. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-10-answer
+#| echo: true
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  mutate(decile = ntile(sat_verbal, 10)) |>
+  count(decile)
+```
+
+###
+
+Each decile holds 139 or 140 of the 1,398 participants. To make the groups that even, participants with the same verbal score are sometimes split between neighboring deciles: a score of 360, for example, appears in both decile 1 and decile 2.
+
+### Exercise 11
+
+Replace the count with a table that shows, for each decile, the median verbal score, and the 10th, 50th, and 90th percentiles of the math scores. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-11
+#| echo: false
+learnr2::question(
+  "Replace the count with a table that shows, for each decile, the median verbal score, and the 10th, 50th, and 90th percentiles of the math scores. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-11-answer
+#| echo: true
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  mutate(decile = ntile(sat_verbal, 10)) |>
+  summarize(verbal = median(sat_verbal),
+            math_10 = quantile(sat_math, 0.1),
+            math_50 = quantile(sat_math, 0.5),
+            math_90 = quantile(sat_math, 0.9),
+            .by = decile) |>
+  arrange(decile)
+```
+
+###
+
+In the lowest decile, where the median verbal score is 330, the median math score is 375. In the highest, where the median verbal score is 680, it is 650, and the 10th and 90th percentiles rise from decile to decile along with it.
+
+### Exercise 12
+
+Replace the table with a decile plot. Put the median verbal score of each decile on the x-axis, draw a line through the medians of the math scores, and shade the region between their 10th and 90th percentiles. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-12
+#| echo: false
+learnr2::question(
+  "Replace the table with a decile plot. Put the median verbal score of each decile on the x-axis, draw a line through the medians of the math scores, and shade the region between their 10th and 90th percentiles. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-12-answer
+#| echo: true
+#| fig-alt: "Decile plot of SAT math score against the median SAT verbal score of each decile, from 330 to 680. A line through the median math scores rises steadily from 375 to 650, inside a shaded band from the 10th to the 90th percentile that rises with it."
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  mutate(decile = ntile(sat_verbal, 10)) |>
+  summarize(verbal = median(sat_verbal),
+            math_10 = quantile(sat_math, 0.1),
+            math_50 = quantile(sat_math, 0.5),
+            math_90 = quantile(sat_math, 0.9),
+            .by = decile) |>
+  ggplot(aes(x = verbal)) +
+  geom_ribbon(aes(ymin = math_10, ymax = math_90), alpha = 0.2) +
+  geom_line(aes(y = math_50))
+```
+
+###
+
+It looks like the relationship between these variables is linear -- that is, each increase in the median verbal scores corresponds to a roughly equal increase in median math scores. The band shows the spread as well: within each decile, the middle 80% of math scores spans 150 to 240 points.
+
+### Exercise 13
+
+Improve the decile plot. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of participants and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-13
+#| echo: false
+learnr2::question(
+  "Improve the decile plot. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of participants and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: scatter-plots-and-decile-plots-13-answer
+#| echo: true
+#| fig-alt: "Decile plot of SAT math score against SAT verbal score for 1,398 participants. Students with higher verbal scores also tend to have higher math scores: the median math score rises in a nearly straight line from 375 to 650, and the shaded band of the middle 80 percent rises with it."
+nlsy |>
+  drop_na(sat_verbal, sat_math) |>
+  mutate(decile = ntile(sat_verbal, 10)) |>
+  summarize(verbal = median(sat_verbal),
+            math_10 = quantile(sat_math, 0.1),
+            math_50 = quantile(sat_math, 0.5),
+            math_90 = quantile(sat_math, 0.9),
+            .by = decile) |>
+  ggplot(aes(x = verbal)) +
+  geom_ribbon(aes(ymin = math_10, ymax = math_90), alpha = 0.2) +
+  geom_line(aes(y = math_50)) +
+  theme_minimal() +
+  labs(title = "SAT Math Scores by SAT Verbal Decile",
+       subtitle = "Students with higher verbal scores also tend to have higher math scores",
+       x = "SAT Verbal (median of each decile)",
+       y = "SAT Math (median, 10th to 90th percentile)",
+       caption = "1,398 participants with both SAT scores\nSource: National Longitudinal Survey of Youth 1997")
+```
+
+###
+
+Someone who is unusually good at math is likely to have above-average verbal skills, too, so the idea that people specialize in one area or the other does not hold up on average. More generally, we could divide the participants into any number of groups, not necessarily 10, and we could compute other summary statistics in each group, not just these percentiles.
+
+### Exercise 14
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Plot SAT math scores against SAT verbal scores
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: scatter-plots-and-decile-plots-14
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Plot SAT math scores against SAT verbal scores In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8e4b1c2 (HEAD -> main, origin/main) Plot SAT math scores against SAT verbal scores
+c71d0a9 Initial commit
+```
+
+###
+
+The NLSY97 is sponsored by the U.S. Bureau of Labor Statistics, and anyone can build an excerpt of its public data with the [NLS Investigator](https://www.nlsinfo.org/investigator/). The NLSY is *longitudinal*, which means that it follows the same group of people over time, so one excerpt can hold a participant's test scores at 15 and 18 and their income at 40.
+
+## Correlation
+
+When the NLSY participants were in 9th grade, many of them took the mathematics section of the Peabody Individual Achievement Test (PIAT). Students who do well on the PIAT in 9th grade are likely to do well on the SAT math section in 12th grade.
+
+### Exercise 1
+
+Start a new chunk that calculates, for the participants with a known `piat_math`, their number, and the mean, standard deviation, minimum, median, and maximum of `piat_math`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that calculates, for the participants with a known piat_math, their number, and the mean, standard deviation, minimum, median, and maximum of piat_math. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-1-answer
+#| echo: true
+nlsy |>
+  drop_na(piat_math) |>
+  summarize(n = n(),
+            mean = mean(piat_math),
+            sd = sd(piat_math),
+            min = min(piat_math),
+            median = median(piat_math),
+            max = max(piat_math))
+```
+
+###
+
+6,044 participants took the PIAT, with scores from 55 to 145 and a mean of 93.9. Far fewer have an SAT score as well: only 818 have both a PIAT and an SAT math score.
+
+### Exercise 2
+
+Replace the code in that chunk with two scatter plots, side by side: SAT math score against PIAT math score, and SAT verbal score against PIAT math score, each for the participants with both scores. Use small, partly transparent points, with an alpha of 0.2. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: correlation-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with two scatter plots, side by side: SAT math score against PIAT math score, and SAT verbal score against PIAT math score, each for the participants with both scores. Use small, partly transparent points, with an alpha of 0.2. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-2-answer
+#| echo: true
+#| fig-alt: "Two scatter plots side by side, of SAT score against PIAT math score, one panel for sat_math and one for sat_verbal. In both panels the points rise from lower left to upper right, and they look a little more tightly packed in the sat_math panel than in the sat_verbal panel."
+nlsy |>
+  pivot_longer(c(sat_math, sat_verbal), names_to = "section", values_to = "score") |>
+  drop_na(piat_math, score) |>
+  ggplot(aes(x = piat_math, y = score)) +
+  geom_point(size = 0.5, alpha = 0.2) +
+  facet_wrap(~ section)
+```
+
+###
+
+As expected, students who do well on the PIAT are likely to do well on the SAT math, and students with higher PIAT scores also have higher SAT verbal scores, on average. Comparing the panels, the points for SAT math might be more compact, and the points for SAT verbal more dispersed: if so, the PIAT math scores predict SAT math scores more accurately than they predict SAT verbal scores.
+
+### Exercise 3
+
+To quantify the strength of these relationships, we can use the *Pearson correlation coefficient*, often just called "correlation". To understand correlation, let's start with standardization: to standardize a variable, we subtract off the mean and divide through by the standard deviation.
+
+Replace the code in that chunk so that it keeps the participants with both `piat_math` and `sat_math`, standardizes each of the two scores, and calculates the mean and the standard deviation of each standardized score. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-3
+#| echo: false
+learnr2::question(
+  "To quantify the strength of these relationships, we can use the Pearson correlation coefficient, often just called correlation. To understand correlation, let's start with standardization: to standardize a variable, we subtract off the mean and divide through by the standard deviation. Replace the code in that chunk so that it keeps the participants with both piat_math and sat_math, standardizes each of the two scores, and calculates the mean and the standard deviation of each standardized score. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-3-answer
+#| echo: true
+nlsy |>
+  drop_na(piat_math, sat_math) |>
+  mutate(piat_z = (piat_math - mean(piat_math)) / sd(piat_math),
+         sat_z = (sat_math - mean(sat_math)) / sd(sat_math)) |>
+  summarize(piat_mean = mean(piat_z),
+            piat_sd = sd(piat_z),
+            sat_mean = mean(sat_z),
+            sat_sd = sd(sat_z))
+```
+
+###
+
+The results are *standard scores*, also called "z-scores", and because of the way they are calculated, their mean is 0 and their standard deviation is 1. The means print as tiny numbers in scientific notation, around 10 to the power of -15, which differ from 0 only by rounding error in the computer's arithmetic.
+
+### Exercise 4
+
+When both standard scores are positive, their product is positive, and when both are negative, their product is positive too. When the scores have opposite signs, the product is negative. As a result, the average product measures the similarity between the two scores.
+
+Replace the summary in that chunk with two numbers: the mean of the products of the two standard scores, participant by participant, and the correlation of `piat_math` and `sat_math` from R's own correlation function. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-4
+#| echo: false
+learnr2::question(
+  "When both standard scores are positive, their product is positive, and when both are negative, their product is positive too. When the scores have opposite signs, the product is negative. As a result, the average product measures the similarity between the two scores. Replace the summary in that chunk with two numbers: the mean of the products of the two standard scores, participant by participant, and the correlation of piat_math and sat_math from R's own correlation function. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-4-answer
+#| echo: true
+nlsy |>
+  drop_na(piat_math, sat_math) |>
+  mutate(piat_z = (piat_math - mean(piat_math)) / sd(piat_math),
+         sat_z = (sat_math - mean(sat_math)) / sd(sat_math)) |>
+  summarize(mean_product = mean(piat_z * sat_z),
+            correlation = cor(piat_math, sat_math))
+```
+
+###
+
+The result, about 0.64, is the correlation coefficient: if someone's PIAT math score is 1 standard deviation above the mean, we expect their SAT math score to be 0.64 standard deviations above the mean, on average. The mean of the products, 0.639, is a hair below 0.640 because the standard deviation divides by n − 1, and dividing the sum of the products by 817, one less than the 818 participants, gives exactly the correlation.
+
+### Exercise 5
+
+Replace the code in that chunk so that it calculates the correlation of every pair of `piat_math`, `sat_math`, and `sat_verbal`, each pair using all the participants who have both of its values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the correlation of every pair of piat_math, sat_math, and sat_verbal, each pair using all the participants who have both of its values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-5-answer
+#| echo: true
+nlsy |>
+  select(piat_math, sat_math, sat_verbal) |>
+  cor(use = "pairwise.complete.obs")
+```
+
+###
+
+The result is a *correlation matrix*, with one row and one column for each variable, and a 1 wherever a variable meets itself, which indicates perfect correlation. As we might expect, PIAT math scores predict SAT math scores (0.64) better than they predict SAT verbal scores (0.51), and the two SAT sections, at 0.73, are the most closely related pair of all.
+
+### Exercise 6
+
+The participants were born between 1980 and 1984, so when they were asked about their income in 2021, they were in their late 30s or early 40s. Replace the code in that chunk so that it calculates, for the participants with a known `income`, their number, and the mean, standard deviation, minimum, median, and maximum of `income`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-6
+#| echo: false
+learnr2::question(
+  "The participants were born between 1980 and 1984, so when they were asked about their income in 2021, they were in their late 30s or early 40s. Replace the code in that chunk so that it calculates, for the participants with a known income, their number, and the mean, standard deviation, minimum, median, and maximum of income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-6-answer
+#| echo: true
+nlsy |>
+  drop_na(income) |>
+  summarize(n = n(),
+            mean = mean(income),
+            sd = sd(income),
+            min = min(income),
+            median = median(income),
+            max = max(income))
+```
+
+###
+
+The values in this column are gross family income, which is total income of the respondent and the other members of their household, from all sources, reported in U.S. dollars (USD). The mean, \$104,274, is well above the median, \$80,000, the mark of a long tail of high incomes.
+
+### Exercise 7
+
+Replace the code in that chunk with a plot of the cumulative distribution function (CDF) of `income`, leaving out missing values. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: correlation-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of the cumulative distribution function (CDF) of income, leaving out missing values. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-7-answer
+#| echo: true
+#| fig-alt: "Step plot of the cumulative distribution of income, from 0 to about 600,000 dollars. The curve starts above 0 because of a jump at an income of 0, rises steeply through the lower incomes, flattens, and ends with a sharp vertical step near 600,000."
+nlsy |>
+  drop_na(income) |>
+  ggplot(aes(x = income)) +
+  stat_ecdf()
+```
+
+###
+
+Notice the step near \$600,000: values above this threshold were capped to protect the anonymity of the participants, so 166 participants report exactly \$599,728. There is a jump at the other end too, where 387 participants, about 6%, report a family income of 0.
+
+### Exercise 8
+
+The correlation coefficient is based on the product of deviations from the mean, so it is sensitive to extreme values like these. A more robust alternative is the *rank correlation*, which is based on the ranks of the values rather than standard scores.
+
+Replace the code in that chunk so that it keeps the participants with both `piat_math` and `income`, and calculates two correlations of `piat_math` with `income`: the Pearson correlation, and the correlation of their ranks, in which each value is replaced by its position from smallest to largest. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-8
+#| echo: false
+learnr2::question(
+  "The correlation coefficient is based on the product of deviations from the mean, so it is sensitive to extreme values like these. A more robust alternative is the rank correlation, which is based on the ranks of the values rather than standard scores. Replace the code in that chunk so that it keeps the participants with both piat_math and income, and calculates two correlations of piat_math with income: the Pearson correlation, and the correlation of their ranks, in which each value is replaced by its position from smallest to largest. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-8-answer
+#| echo: true
+nlsy |>
+  drop_na(piat_math, income) |>
+  summarize(pearson = cor(piat_math, income),
+            rank = cor(rank(piat_math), rank(income)))
+```
+
+###
+
+The rank correlation is about 0.38, somewhat higher than the Pearson correlation, which is 0.30. Because rank correlation is less sensitive to the effect of extreme values, it is probably a better measure of the strength of the relationship between these variables.
+
+### Exercise 9
+
+Rank correlation is also called *Spearman's correlation*. Add a third correlation to the summary: the rank correlation from R's own correlation function. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: correlation-9
+#| echo: false
+learnr2::question(
+  "Rank correlation is also called Spearman's correlation. Add a third correlation to the summary: the rank correlation from R's own correlation function. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-9-answer
+#| echo: true
+nlsy |>
+  drop_na(piat_math, income) |>
+  summarize(pearson = cor(piat_math, income),
+            rank = cor(rank(piat_math), rank(income)),
+            spearman = cor(piat_math, income, method = "spearman"))
+```
+
+###
+
+The two rank correlations agree, at 0.385, because both give tied values the average of their ranks. Among the 4,101 participants with both values, the 281 with no income all share rank 141, and the 104 with capped incomes all share rank 4,049.5.
+
+### Exercise 10
+
+Replace the code in that chunk with a scatter plot of `income` against `piat_math`, for the participants with both values, with small, partly transparent points, with an alpha of 0.2. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: correlation-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a scatter plot of income against piat_math, for the participants with both values, with small, partly transparent points, with an alpha of 0.2. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-10-answer
+#| echo: true
+#| fig-alt: "Scatter plot of income against PIAT math score, from about 55 to 145. Incomes spread widely at every score and drift upward as scores rise, with a row of points along 0 at the bottom, a row of capped incomes near 600,000 at the top, and columns of points at the lowest and highest scores."
+nlsy |>
+  drop_na(piat_math, income) |>
+  ggplot(aes(x = piat_math, y = income)) +
+  geom_point(size = 0.5, alpha = 0.2)
+```
+
+###
+
+Both variables have an apparent excess of values at the extremes: rows of capped incomes at the top and of no income at the bottom, and columns at the lowest and highest PIAT scores, 55 and 145. Those extreme values pull the Pearson correlation, 0.30, below the rank correlation, 0.38.
+
+### Exercise 11
+
+Improve the scatter plot. Show the incomes in dollars, and add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of participants and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: correlation-11
+#| echo: false
+learnr2::question(
+  "Improve the scatter plot. Show the incomes in dollars, and add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of participants and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: correlation-11-answer
+#| echo: true
+#| fig-alt: "Scatter plot of family income in 2021 against 9th-grade PIAT math score for 4,101 participants. Higher math scores at 15 go with higher incomes at 40, with a rank correlation of 0.38, though incomes vary widely at every score, from 0 to the cap near 600,000 dollars."
+nlsy |>
+  drop_na(piat_math, income) |>
+  ggplot(aes(x = piat_math, y = income)) +
+  geom_point(size = 0.5, alpha = 0.2) +
+  scale_y_continuous(labels = scales::label_dollar()) +
+  theme_minimal() +
+  labs(title = "Family Income in 2021 by 9th-Grade PIAT Math Score",
+       subtitle = "Higher math scores at 15 go with higher incomes at 40 (rank correlation 0.38)",
+       x = "PIAT Math Score",
+       y = "Gross Family Income",
+       caption = "4,101 participants with both values\nSource: National Longitudinal Survey of Youth 1997")
+```
+
+###
+
+If someone gets a PIAT math score one standard deviation above the mean when they are 15 years old, we expect their income to be about 0.3 standard deviations above the mean when they are 40. That's not as strong as the correlation between PIAT scores and SAT scores, but considering the number of factors that affect income, it's pretty strong.
+
+###
+
+The correlation coefficient is always between -1 and 1, and the Greek letter ρ, spelled "rho" and pronounced like "row", is the conventional symbol for it. Correlation quantifies the strength of a *linear* relationship between variables: if there is a non-linear relationship, the correlation coefficient can be misleading, and if the correlation is close to 0, that does *not* mean there is no relationship.
+
+## Summary
+
+This tutorial covered [Chapter 7: Relationships Between Variables](https://allendowney.github.io/ThinkStats/chap07.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to show the relationship between two variables with scatter plots and decile plots, how to quantify its strength with the Pearson correlation coefficient and with rank correlation, and why correlation alone does not tell you what causes what.
+
+The rule that correlation alone cannot settle cause and effect is often summarized with the phrase "Correlation does not imply causation," which is so pithy it has its own [Wikipedia page](https://en.wikipedia.org/wiki/Correlation_does_not_imply_causation). For the survey itself, its questions, and how to build an excerpt of your own, visit the [NLSY97 home page](https://www.nlsinfo.org/content/cohorts/nlsy97).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/relationships/blob/main/analysis.qmd
+```
+
+###
+
+If variables A and B are correlated, the apparent correlation might be due to random sampling, or it might be the result of non-representative sampling, or it might indicate a real correlation between quantities in the population. If the correlation is real, there are three possible explanations: A causes B, or B causes A, or some other set of factors causes both A and B.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/relationships/
+```
+
+###
+
+A *randomized controlled trial*, in which subjects are assigned randomly to a *treatment group* that receives some kind of intervention and a *control group* that does not, is the most reliable way to demonstrate a causal relationship. When controlled trials are impossible or unethical, an alternative is to look for a *natural experiment*, where similar groups are exposed to different conditions due to circumstances beyond the control of the experimenter.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "relationships")
+```
