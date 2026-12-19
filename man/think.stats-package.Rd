@@ -19,6 +19,7 @@ AI, and submit evidence of each step.
 
 \itemize{
 \item \strong{Exploratory Data Analysis} (exploratory-data-analysis): Chapter 1 --- the NSFG, codebook validation, data cleaning, unit transformation, mean, variance, and standard deviation
+\item \strong{Distributions} (distributions): Chapter 2 --- frequency tables, mode, skew, outliers, effect size, pooled standard deviation, Cohen's effect size
 }
 }
 
