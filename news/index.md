@@ -2,6 +2,9 @@
 
 ## think.stats (development version)
 
+- Added the tutorial for Chapter 14, *Analytic Methods*
+  (`analytic-methods`), which shares the penguins and NSFG extracts.
+
 - Added the tutorial for Chapter 12, *Time Series Analysis*
   (`time-series- analysis`), with the EIA’s monthly net-generation file
   as its data.

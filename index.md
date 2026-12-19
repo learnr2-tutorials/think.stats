@@ -156,3 +156,11 @@ Each is listed here when it is added.
   moving average, and fitting the same seasonal ARIMA model with
   [`arima()`](https://rdrr.io/r/stats/arima.html), whose forecast misses
   by 3.4% with every month inside its 95% interval.
+- *Analytic Methods* (“analytic-methods”). Chapter 14: normal
+  probability plots and the algebra of normal distributions, used to
+  compute the sampling distribution of the difference in mean weight
+  between male and female Adélie penguins, whose 90% confidence interval
+  (590 to 759 g) matches simulation; then the Central Limit Theorem,
+  where it works and where it fails, used to test first babies’
+  pregnancy lengths with a normal model whose p-value, 0.168, matches
+  resampling and the t test.

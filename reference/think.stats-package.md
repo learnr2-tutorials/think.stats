@@ -66,6 +66,11 @@ using AI, and submit evidence of each step.
   autocorrelation, autoregression, moving-average models, ARIMA
   forecasts with intervals
 
+- **Analytic Methods** (analytic-methods): Chapter 14 — normal
+  probability plots, sums, means, and differences of normal
+  distributions, standard errors, the Central Limit Theorem, analytic
+  tests of a correlation and a difference in means
+
 ## Running Tutorials
 
 To run a tutorial, use:
