@@ -1,0 +1,1195 @@
+---
+title: "Multiple Regression"
+subtitle: "Predicting penguins' mass and sex from their measurements, and asking whether mothers' ages explain why first babies are lighter."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 11
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "estimation", "data",
+                      "penguins_raw.csv", package = "think.stats"), "data")
+file.copy(system.file("tutorials", "exploratory-data-analysis", "data",
+                      "nsfg_preg.csv", package = "think.stats"), "data")
+library(tidyverse)
+library(broom)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 11: Multiple Regression](https://allendowney.github.io/ThinkStats/chap11.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to fit regression models with more than one explanatory variable, how to read their coefficients, p-values, confidence intervals, and $R^2$, how to model a response with two categories using logistic regression, and how a control variable can explain away a difference between groups.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `multiple-regression`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Multiple Regression"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named multiple-regression. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Multiple Regression\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+The linear least squares fit in the previous tutorial is an example of *regression*, which is the more general problem of modeling the relationship between one set of variables, called *response variables* or dependent variables, and another set of variables, called *explanatory variables* or independent variables.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)** and **[broom](https://broom.tidymodels.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse and broom, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(broom)
+```
+
+###
+
+Base R's **stats** package fits both kinds of model in this tutorial, linear and logistic, and **broom** turns a fitted model into tibbles: one row per coefficient, or one row of statistics such as $R^2$. **[parsnip](https://parsnip.tidymodels.org/)** fits the same models through a single interface to many engines, and **[marginaleffects](https://marginaleffects.com/)** computes and plots a model's predictions.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `multiple-regression` repo. Download `penguins_raw.csv` and `nsfg_preg.csv` into it from these URLs:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the multiple-regression repo. Download penguins_raw.csv and nsfg_preg.csv into it from these URLs: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+nsfg_preg.csv  penguins_raw.csv
+```
+
+###
+
+`penguins_raw.csv` is the file the Estimation tutorial used: measurements of 344 penguins near Palmer Station, Antarctica. `nsfg_preg.csv` is the file the Exploratory Data Analysis tutorial used: 13 variables for all 13,593 pregnancies in the pregnancy file of the 2002 National Survey of Family Growth (NSFG).
+
+## Multiple and logistic regression
+
+In the examples in the previous tutorial, there is only one response variable and one explanatory variable, which is called *simple regression*. In this tutorial, we move on to *multiple regression*, with more than one explanatory variable, but still only one response variable.
+
+### Exercise 1
+
+Add a chunk that reads `data/penguins_raw.csv` into a tibble named `penguins`, keeping the message about column types out of the rendered page, and prints `penguins`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/penguins_raw.csv into a tibble named penguins, keeping the message about column types out of the rendered page, and prints penguins. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-1-answer
+#| echo: true
+penguins <- read_csv("data/penguins_raw.csv", show_col_types = FALSE)
+
+penguins
+```
+
+###
+
+The data was collected as part of the research that led to a paper by Kristen Gorman, Tony Williams, and William Fraser, [Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins](https://doi.org/10.1371/journal.pone.0090081) (2014). Its column names, such as `Body Mass (g)`, contain spaces and units, so R code has to wrap them in backticks.
+
+### Exercise 2
+
+Replace the line that prints `penguins` with code that drops the penguins whose `Body Mass (g)` is missing and renames four columns: `Body Mass (g)` to `mass`, `Flipper Length (mm)` to `flipper_length`, `Culmen Length (mm)` to `culmen_length`, and `Culmen Depth (mm)` to `culmen_depth`. Then print `penguins`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-2
+#| echo: false
+learnr2::question(
+  "Replace the line that prints penguins with code that drops the penguins whose Body Mass (g) is missing and renames four columns: Body Mass (g) to mass, Flipper Length (mm) to flipper_length, Culmen Length (mm) to culmen_length, and Culmen Depth (mm) to culmen_depth. Then print penguins. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-2-answer
+#| echo: true
+penguins <- read_csv("data/penguins_raw.csv", show_col_types = FALSE) |>
+  drop_na(`Body Mass (g)`) |>
+  rename(mass = `Body Mass (g)`,
+         flipper_length = `Flipper Length (mm)`,
+         culmen_length = `Culmen Length (mm)`,
+         culmen_depth = `Culmen Depth (mm)`)
+
+penguins
+```
+
+###
+
+342 penguins are left, and names without spaces are easier to use in a model's formula. The culmen is the top ridge of the bill, so the culmen's length and depth measure the bill.
+
+### Exercise 3
+
+The dataset contains three species of penguins. Replace the line that prints `penguins` with code that creates a tibble named `adelie`, holding only the Adélie penguins, and counts the Adélie penguins of each `Sex`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-3
+#| echo: false
+learnr2::question(
+  "The dataset contains three species of penguins. Replace the line that prints penguins with code that creates a tibble named adelie, holding only the Adélie penguins, and counts the Adélie penguins of each Sex. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-3-answer
+#| echo: true
+penguins <- read_csv("data/penguins_raw.csv", show_col_types = FALSE) |>
+  drop_na(`Body Mass (g)`) |>
+  rename(mass = `Body Mass (g)`,
+         flipper_length = `Flipper Length (mm)`,
+         culmen_length = `Culmen Length (mm)`,
+         culmen_depth = `Culmen Depth (mm)`)
+
+adelie <- penguins |>
+  filter(str_starts(Species, "Adelie"))
+
+adelie |>
+  count(Sex)
+```
+
+###
+
+The 151 Adélie penguins are 73 females, 73 males, and 5 of unknown sex. The researchers determined sex from blood samples, and those 5 penguins carry comments such as "No blood sample obtained for sexing."
+
+### Exercise 4
+
+Delete the count, so that the chunk only reads the data and creates `adelie`. Start a new chunk that fits a linear regression with `mass` as the response variable and `flipper_length` as the explanatory variable. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-4
+#| echo: false
+learnr2::question(
+  "Delete the count, so that the chunk only reads the data and creates adelie. Start a new chunk that fits a linear regression with mass as the response variable and flipper_length as the explanatory variable. Show its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-4-answer
+#| echo: true
+lm(mass ~ flipper_length, data = adelie) |>
+  tidy(conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+```
+
+###
+
+The first column contains the intercept and slope, which are the *coefficients* of the model, -2535.8 and 32.8, the same as the least squares fit in the previous tutorial. The p-value for `flipper_length` rounds to 0.000, which means that if there were actually no relationship between weight and flipper length, it is very unlikely we would see a slope as big as the estimated value by chance.
+
+### Exercise 5
+
+Below the table, show the model's $R^2$ and the number of penguins it used. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-5
+#| echo: false
+learnr2::question(
+  "Below the table, show the model's R squared and the number of penguins it used. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-5-answer
+#| echo: true
+fit <- lm(mass ~ flipper_length, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The $R^2$ value of the model is about 0.22, which means that we can reduce MSE by about 22% if we use flipper length to predict weight, compared to using only the average weight. The $R^2$ value we get from simple regression is the square of the correlation coefficient, $r$.
+
+### Exercise 6
+
+Replace `flipper_length` in the model with `culmen_length`. Keep the table and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-6
+#| echo: false
+learnr2::question(
+  "Replace flipper_length in the model with culmen_length. Keep the table and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-6-answer
+#| echo: true
+fit <- lm(mass ~ culmen_length, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The $R^2$ value for this model is about 0.30, so the reduction in MSE is a little higher if we use culmen length rather than flipper length as an explanatory variable. The p-value associated with the intercept, 0.939, is large, but that's not a problem because we are not concerned about whether the intercept might be zero.
+
+### Exercise 7
+
+Change the model so that `mass` depends on both `flipper_length` and `culmen_length`. Keep the table and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-7
+#| echo: false
+learnr2::question(
+  "Change the model so that mass depends on both flipper_length and culmen_length. Keep the table and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-7-answer
+#| echo: true
+fit <- lm(mass ~ flipper_length + culmen_length, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The slope associated with flipper length is 22.7, which means we expect a penguin with a longer flipper, by one millimeter, to weigh more, by 22.7 grams, assuming that culmen length is the same. The $R^2$ value is 0.39, higher than with either variable alone (0.22 and 0.30), but well short of their sum, 0.52.
+
+### Exercise 8
+
+Replace the code in that chunk so that it calculates the correlation between `flipper_length` and `culmen_length` for the Adélie penguins. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the correlation between flipper_length and culmen_length for the Adélie penguins. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-8-answer
+#| echo: true
+adelie |>
+  summarize(r = cor(flipper_length, culmen_length))
+```
+
+###
+
+A penguin with a longer flipper also has a longer culmen, on average: the correlation is 0.326. The explanatory variables contain some information about each other, which means that they contain some of the same information about the response variable, so when we add an explanatory variable to the model, the improvement in $R^2$ reflects only the new information provided by the new variable.
+
+### Exercise 9
+
+Replace the code in that chunk with the regression of `mass` on all three measurements: `flipper_length`, `culmen_length`, and `culmen_depth`. Show the same table and $R^2$ as before. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with the regression of mass on all three measurements: flipper_length, culmen_length, and culmen_depth. Show the same table and R squared as before. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-9-answer
+#| echo: true
+fit <- lm(mass ~ flipper_length + culmen_length + culmen_depth, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 1, 1, 3, 1, 1))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+This model has four coefficients, all with small p-values, and its $R^2$ value is about 0.51, somewhat better than the previous model with two explanatory variables (0.39). But again, the incremental improvement is smaller than we might have hoped, because culmen depth is correlated with the other two measurements.
+
+### Exercise 10
+
+Linear regression suits a response variable that is a continuous quantity, like mass, but not one with two categories, like sex. For that, we can use *logistic regression*. Replace the code in that chunk with a logistic regression in which the response is whether an Adélie penguin is male and the explanatory variable is `mass`. Show the same table, but round the numbers other than p-values to four decimal places. Below it, show the model's pseudo $R^2$, which is 1 minus the ratio of its deviance to its null deviance, and the number of penguins it used. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-10
+#| echo: false
+learnr2::question(
+  "Linear regression suits a response variable that is a continuous quantity, like mass, but not one with two categories, like sex. For that, we can use logistic regression. Replace the code in that chunk with a logistic regression in which the response is whether an Adélie penguin is male and the explanatory variable is mass. Show the same table, but round the numbers other than p-values to four decimal places. Below it, show the model's pseudo R squared, which is 1 minus the ratio of its deviance to its null deviance, and the number of penguins it used. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-10-answer
+#| echo: true
+fit <- glm(Sex == "MALE" ~ mass, family = binomial, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 4, 4, 3, 4, 4))
+
+glance(fit) |>
+  mutate(pseudo_r_squared = 1 - deviance / null.deviance) |>
+  select(pseudo_r_squared, nobs)
+```
+
+###
+
+The pseudo $R^2$ value for this model is about 0.562, which doesn't mean much by itself, but we will use it to compare models. The model used 146 penguins, leaving out the 5 of unknown sex, while the book's code counts those 5 as female, which is why the book reports 0.526.
+
+### Exercise 11
+
+Delete the table and the pseudo $R^2$, keeping the model. Plot the model's predicted probability that a penguin is male, as a line, for masses from the lightest Adélie penguin to the heaviest. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-and-logistic-regression-11
+#| echo: false
+learnr2::question(
+  "Delete the table and the pseudo R squared, keeping the model. Plot the model's predicted probability that a penguin is male, as a line, for masses from the lightest Adélie penguin to the heaviest. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-11-answer
+#| echo: true
+#| fig-alt: "Line plot of the predicted probability of being male against mass, from 2,850 to 4,775 grams. The S-shaped curve rises from near 0 for the lightest penguins, through 0.5 at about 3,700 grams, to near 1 for the heaviest."
+fit <- glm(Sex == "MALE" ~ mass, family = binomial, data = adelie)
+
+tibble(mass = seq(min(adelie$mass), max(adelie$mass), length.out = 50)) |>
+  augment(fit, newdata = _, type.predict = "response") |>
+  ggplot(aes(x = mass, y = .fitted)) +
+  geom_line()
+```
+
+###
+
+The coefficient of `mass` is positive, which means that heavier penguins are more likely to be male. The lightest penguins are almost certain to be female, and the heaviest are likely to be male: in the middle, a penguin weighing about 3,700 grams is about equally likely to be male or female.
+
+### Exercise 12
+
+Replace the code in that chunk with a logistic regression of whether a penguin is male on all four measurements: `mass`, `flipper_length`, `culmen_length`, and `culmen_depth`. Show the same table and pseudo $R^2$ as before. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-12
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a logistic regression of whether a penguin is male on all four measurements: mass, flipper_length, culmen_length, and culmen_depth. Show the same table and pseudo R squared as before. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-12-answer
+#| echo: true
+fit <- glm(Sex == "MALE" ~ mass + flipper_length + culmen_length + culmen_depth,
+           family = binomial, data = adelie)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 4, 4, 3, 4, 4))
+
+glance(fit) |>
+  mutate(pseudo_r_squared = 1 - deviance / null.deviance) |>
+  select(pseudo_r_squared, nobs)
+```
+
+###
+
+The pseudo $R^2$ value of this model is 0.735, higher than the previous model (0.562), so the additional measurements contain additional information that distinguishes male and female penguins. The p-value for flipper length, 0.558, is large, which suggests that if you know a penguin's weight and bill dimensions, flipper length doesn't contribute additional information.
+
+### Exercise 13
+
+Delete the table and the pseudo $R^2$, keeping the model. Plot the model's predicted probability that a penguin is male across the range of Adélie masses, as three lines: for a culmen length one standard deviation below average ("Below Average"), at the average ("Average"), and one standard deviation above it ("Above Average"). Hold `flipper_length` and `culmen_depth` at their averages. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-and-logistic-regression-13
+#| echo: false
+learnr2::question(
+  "Delete the table and the pseudo R squared, keeping the model. Plot the model's predicted probability that a penguin is male across the range of Adélie masses, as three lines: for a culmen length one standard deviation below average (\"Below Average\"), at the average (\"Average\"), and one standard deviation above it (\"Above Average\"). Hold flipper_length and culmen_depth at their averages. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-13-answer
+#| echo: true
+#| fig-alt: "Line plot of the predicted probability of being male against mass, with three S-shaped curves colored by culmen length: Above Average, Average, and Below Average. The Above Average curve rises first, from the left, and the Below Average curve rises last."
+fit <- glm(Sex == "MALE" ~ mass + flipper_length + culmen_length + culmen_depth,
+           family = binomial, data = adelie)
+
+adelie |>
+  reframe(culmen = c("Below Average", "Average", "Above Average"),
+          culmen_length = mean(culmen_length) + c(-1, 0, 1) * sd(culmen_length),
+          flipper_length = mean(flipper_length),
+          culmen_depth = mean(culmen_depth)) |>
+  expand_grid(mass = seq(min(adelie$mass), max(adelie$mass), length.out = 50)) |>
+  augment(fit, newdata = _, type.predict = "response") |>
+  ggplot(aes(x = mass, y = .fitted, color = culmen)) +
+  geom_line()
+```
+
+###
+
+As we saw in the simpler model, heavier penguins are more likely to be male. Also, at any weight, a penguin with a longer bill is more likely to be male: the three curves cross 0.5 at about 3,400, 3,700, and 3,950 grams.
+
+### Exercise 14
+
+Improve the plot. Show the probability as a percentage. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption giving the number of penguins and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-and-logistic-regression-14
+#| echo: false
+learnr2::question(
+  "Improve the plot. Show the probability as a percentage. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption giving the number of penguins and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-and-logistic-regression-14-answer
+#| echo: true
+#| fig-alt: "Line plot of the predicted probability that an Adélie penguin is male, from 0% to 100%, against body mass in grams, with one S-shaped curve for each of three culmen lengths. At any mass, a penguin with a longer culmen is more likely to be male."
+fit <- glm(Sex == "MALE" ~ mass + flipper_length + culmen_length + culmen_depth,
+           family = binomial, data = adelie)
+
+adelie |>
+  reframe(culmen = c("Below Average", "Average", "Above Average"),
+          culmen_length = mean(culmen_length) + c(-1, 0, 1) * sd(culmen_length),
+          flipper_length = mean(flipper_length),
+          culmen_depth = mean(culmen_depth)) |>
+  expand_grid(mass = seq(min(adelie$mass), max(adelie$mass), length.out = 50)) |>
+  augment(fit, newdata = _, type.predict = "response") |>
+  ggplot(aes(x = mass, y = .fitted, color = culmen)) +
+  geom_line() +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Probability That an Adélie Penguin Is Male, by Body Mass",
+       subtitle = "At any mass, a penguin with a longer culmen is more likely to be male",
+       x = "Body Mass (g)",
+       y = "Probability of Being Male",
+       color = "Culmen Length",
+       caption = "146 Adélie penguins of known sex; flipper length and culmen depth held at their averages\nSource: Palmer Station Antarctica LTER, 2007-2009")
+```
+
+###
+
+This model is similar to models that were used in the original research paper this dataset was collected for, whose primary topic is sexual dimorphism, the degree to which male and female bodies differ. One way to quantify dimorphism is to use measurements to classify males and females, and in a species with higher dimorphism, we expect these classifications to be more accurate.
+
+### Exercise 15
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Fit linear and logistic models of penguin measurements
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: multiple-and-logistic-regression-15
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Fit linear and logistic models of penguin measurements In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c4f2a1 (HEAD -> main, origin/main) Fit linear and logistic models of penguin measurements
+3b7e0d9 Initial commit
+```
+
+###
+
+The same four-measurement model, fitted to the 119 Gentoo penguins of known sex, has a pseudo $R^2$ of 0.850, higher than the Adélie penguins' 0.735. That means Gentoo penguins can be classified more accurately using physical measurements, which suggests that Gentoo penguins are more dimorphic.
+
+## Control variables
+
+Chapter 4 of the book showed that first babies are lighter than other babies, on average, and Chapter 9 that older mothers have heavier babies on average. If mothers of first babies are younger than mothers of other babies, which seems likely, that might explain why their babies are lighter. We can use multiple regression to test this conjecture, by estimating the difference in birth weight between first babies and others while controlling for the mothers' ages.
+
+### Exercise 1
+
+Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-1-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+Each of the 13,593 rows is a pregnancy, with the survey's raw codes: `agepreg` in centiyears, so 3316 means 33.16 years, and the special codes 97, 98, and 99 in the birth weights. `birthord` is a serial number for live births, 1 for a respondent's first child.
+
+### Exercise 2
+
+Replace the line that prints `preg` with code that creates a tibble named `preg_clean` from `preg`, cleaned as in the Exploratory Data Analysis tutorial, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then print `preg_clean`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-2
+#| echo: false
+learnr2::question(
+  "Replace the line that prints preg with code that creates a tibble named preg_clean from preg, cleaned as in the Exploratory Data Analysis tutorial, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then print preg_clean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-2-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+preg_clean
+```
+
+###
+
+A regression on the raw codes would treat a weight of 99 pounds, the code for "don't know," as a real baby, and an `agepreg` of 3316 as a mother 3,316 years old. Now the first respondent's ages at her two births read 33.2 and 39.2 years.
+
+### Exercise 3
+
+Replace the line that prints `preg_clean` with code that creates a tibble named `valid`: the live births (an `outcome` of 1) with known values of `agepreg`, `birthord`, and `totalwgt_lb`, with a new column, `is_first`, that is `TRUE` for first babies (a `birthord` of 1) and `FALSE` for others. Then count the babies with each value of `is_first`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-3
+#| echo: false
+learnr2::question(
+  "Replace the line that prints preg_clean with code that creates a tibble named valid: the live births (an outcome of 1) with known values of agepreg, birthord, and totalwgt_lb, with a new column, is_first, that is TRUE for first babies (a birthord of 1) and FALSE for others. Then count the babies with each value of is_first. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-3-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+valid <- preg_clean |>
+  filter(outcome == 1) |>
+  drop_na(agepreg, birthord, totalwgt_lb) |>
+  mutate(is_first = birthord == 1)
+
+valid |>
+  count(is_first)
+```
+
+###
+
+The 9,038 babies are 4,363 first babies and 4,675 others. `is_first` is *categorical*: it represents categories like "first baby" rather than measurements like birth weight.
+
+### Exercise 4
+
+Delete the count, so that the chunk only reads and prepares the data. Start a new chunk that fits a linear regression of `totalwgt_lb` on `agepreg`. Show the same table and $R^2$ as for the penguins, but round the numbers other than p-values to four decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-4
+#| echo: false
+learnr2::question(
+  "Delete the count, so that the chunk only reads and prepares the data. Start a new chunk that fits a linear regression of totalwgt_lb on agepreg. Show the same table and R squared as for the penguins, but round the numbers other than p-values to four decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-4-answer
+#| echo: true
+fit <- lm(totalwgt_lb ~ agepreg, data = valid)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 4, 4, 3, 4, 4))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The slope is small, only 0.0175 pounds per year, but its p-value is small too, so this slope, small as it is, would be unlikely if there were actually no relationship. The $R^2$ value, 0.0047, is also small, which shows that a relationship can be statistically significant but not very useful for prediction.
+
+### Exercise 5
+
+Replace the code in that chunk with a scatter plot of `totalwgt_lb` against `agepreg`, with transparent points, and draw the model's fitted line on it. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: control-variables-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a scatter plot of totalwgt_lb against agepreg, with transparent points, and draw the model's fitted line on it. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-5-answer
+#| echo: true
+#| fig-alt: "Scatter plot of totalwgt_lb against agepreg, from about 10 to 44 years, with a straight fitted line. The points spread over many pounds at every age, while the line rises only slightly from the youngest mothers to the oldest."
+lm(totalwgt_lb ~ agepreg, data = valid) |>
+  augment() |>
+  ggplot(aes(x = agepreg, y = totalwgt_lb)) +
+  geom_point(alpha = 0.1) +
+  geom_line(aes(y = .fitted))
+```
+
+###
+
+Because the slope of the fitted line is small, we can barely see the difference in the expected birth weight between the youngest and oldest mothers. The variation in birth weight, at every maternal age, is much larger.
+
+### Exercise 6
+
+Replace the code in that chunk with a linear regression of `totalwgt_lb` on `is_first`. Show the same table, with the numbers other than p-values rounded to three decimal places, and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-6
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a linear regression of totalwgt_lb on is_first. Show the same table, with the numbers other than p-values rounded to three decimal places, and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-6-answer
+#| echo: true
+fit <- lm(totalwgt_lb ~ is_first, data = valid)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 3, 3, 3, 3, 3))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The term `is_firstTRUE` means that the coefficient is associated with the value `TRUE`: in the language of a controlled experiment, first babies are the treatment group and other babies are the reference group. The intercept, 7.326, is the average weight of the reference group, and the coefficient, -0.125, means that first babies are 0.125 pounds lighter, on average.
+
+### Exercise 7
+
+Replace the code in that chunk so that it calculates the mean `totalwgt_lb` and the mean `agepreg` of first babies and of others. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the mean totalwgt_lb and the mean agepreg of first babies and of others. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-7-answer
+#| echo: true
+valid |>
+  summarize(mean_weight = mean(totalwgt_lb),
+            mean_age = mean(agepreg),
+            .by = is_first)
+```
+
+###
+
+The means match the regression, and mothers of first babies are about 3.6 years younger than other mothers, on average. If we multiply that difference by the slope of 0.0175 pounds per year, we get 0.063 pounds, which is about half of the observed difference, so it seems like the observed difference in birth weight can be partly explained by the difference in mother's age.
+
+### Exercise 8
+
+Replace the code in that chunk with a linear regression of `totalwgt_lb` on both `agepreg` and `is_first`. Show the same table, with the numbers other than p-values rounded to four decimal places, and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a linear regression of totalwgt_lb on both agepreg and is_first. Show the same table, with the numbers other than p-values rounded to four decimal places, and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-8-answer
+#| echo: true
+fit <- lm(totalwgt_lb ~ agepreg + is_first, data = valid)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 4, 4, 3, 4, 4))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The coefficient of `is_first` is -0.0698, which means that first babies are 0.0698 pounds lighter than others, on average, after accounting for the difference due to maternal age. Because this model takes into account the weight difference due to maternal age, we can say that it *controls for* maternal age, but it assumes that the relationship between weight and maternal age is linear.
+
+### Exercise 9
+
+To check whether the contribution of `agepreg` might be nonlinear, replace the code in that chunk with a regression of `totalwgt_lb` on `agepreg` and the square of `agepreg`. Show the same table, with the numbers other than p-values rounded to five decimal places, and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-9
+#| echo: false
+learnr2::question(
+  "To check whether the contribution of agepreg might be nonlinear, replace the code in that chunk with a regression of totalwgt_lb on agepreg and the square of agepreg. Show the same table, with the numbers other than p-values rounded to five decimal places, and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-9-answer
+#| echo: true
+fit <- lm(totalwgt_lb ~ agepreg + I(agepreg^2), data = valid)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 5, 5, 3, 5, 5))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+The p-value associated with the quadratic term is very small, and the $R^2$ value for this model is 0.0072, higher than for the linear model (0.0047). By estimating coefficients for `agepreg` and its square, we are effectively fitting a parabola to the data.
+
+### Exercise 10
+
+Add `is_first` to that model. Keep the table, rounded to five decimal places, and the $R^2$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: control-variables-10
+#| echo: false
+learnr2::question(
+  "Add is_first to that model. Keep the table, rounded to five decimal places, and the R squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-10-answer
+#| echo: true
+fit <- lm(totalwgt_lb ~ agepreg + I(agepreg^2) + is_first, data = valid)
+
+tidy(fit, conf.int = TRUE) |>
+  select(-statistic) |>
+  knitr::kable(digits = c(0, 5, 5, 3, 5, 5))
+
+glance(fit) |>
+  select(r.squared, nobs)
+```
+
+###
+
+With a more effective control for maternal age, the estimated difference between first babies and others is 0.05044 pounds, smaller than the estimate with just the linear model (0.0698 pounds). And the p-value associated with `is_first` is 0.109, which means it is plausible that the remaining difference between these groups is due to chance.
+
+### Exercise 11
+
+Replace the code in that chunk with a scatter plot of `totalwgt_lb` against `agepreg`, with transparent points, and draw on it the fitted curves of that model, one for first babies and one for others, in different colors. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: control-variables-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a scatter plot of totalwgt_lb against agepreg, with transparent points, and draw on it the fitted curves of that model, one for first babies and one for others, in different colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-11-answer
+#| echo: true
+#| fig-alt: "Scatter plot of totalwgt_lb against agepreg, with two fitted curves colored by is_first, TRUE and FALSE. Both curves rise gently from the youngest mothers, level off in the early 30s, and fall slightly for the oldest, and they almost overlap."
+lm(totalwgt_lb ~ agepreg + I(agepreg^2) + is_first, data = valid) |>
+  augment() |>
+  ggplot(aes(x = agepreg, y = totalwgt_lb)) +
+  geom_point(alpha = 0.1) +
+  geom_line(aes(y = .fitted, color = is_first))
+```
+
+###
+
+The curvature is subtle, but it suggests that birth weights are lower for the youngest and oldest mothers, and higher in the middle. The curve for first babies starts at a younger age than the curve for others, since first babies' mothers are younger, but where the two overlap they nearly touch.
+
+### Exercise 12
+
+Improve the plot. Make the curves thicker, so they stand out from the points, and label them "First Babies" and "Others". Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: control-variables-12
+#| echo: false
+learnr2::question(
+  "Improve the plot. Make the curves thicker, so they stand out from the points, and label them \"First Babies\" and \"Others\". Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: control-variables-12-answer
+#| echo: true
+#| fig-alt: "Scatter plot of birth weight in pounds against mother's age in years, with fitted curves for first babies and others that nearly overlap. Controlling for mother's age, first babies are only 0.05 pounds lighter than others."
+lm(totalwgt_lb ~ agepreg + I(agepreg^2) + is_first, data = valid) |>
+  augment() |>
+  mutate(baby = if_else(is_first, "First Babies", "Others")) |>
+  ggplot(aes(x = agepreg, y = totalwgt_lb)) +
+  geom_point(alpha = 0.1) +
+  geom_line(aes(y = .fitted, color = baby), linewidth = 1) +
+  theme_minimal() +
+  labs(title = "Birth Weight by Mother's Age, for First Babies and Others",
+       subtitle = "Controlling for mother's age, first babies are only 0.05 pounds lighter than others",
+       x = "Mother's Age (years)",
+       y = "Birth Weight (pounds)",
+       color = NULL,
+       caption = "9,038 live births with a known weight, birth order, and mother's age\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+We can conclude that the difference in birth weight is explained, at least in part and possibly in full, by the difference in mother's age. A *control variable* is a variable included in a regression to separate the direct effect of an explanatory variable from an indirect effect.
+
+## Summary
+
+This tutorial covered [Chapter 11: Multiple Regression](https://allendowney.github.io/ThinkStats/chap11.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to fit regression models with more than one explanatory variable, how to read their coefficients, p-values, confidence intervals, and $R^2$, how to model a response with two categories using logistic regression, and how a control variable can explain away a difference between groups.
+
+For the study behind the penguin data, and how its authors used measurements like these to compare dimorphism across species, read Gorman, Williams, and Fraser's [Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins](https://doi.org/10.1371/journal.pone.0090081). For the data itself, visit the **[palmerpenguins](https://allisonhorst.github.io/palmerpenguins/)** website.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/multiple-regression/blob/main/analysis.qmd
+```
+
+###
+
+Linear regression is based on a model where the expected value of the response variable is the weighted sum of the explanatory variables and an intercept. *Logistic regression* is one of the *generalized linear models*, a set of regression models based on different mathematical relationships between the explanatory and response variables.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/multiple-regression/
+```
+
+###
+
+If the response variable is a count, we can use Poisson regression. If it's categorical with more than two categories, we can use multinomial logistic regression, and if the categories can be arranged in order, ordered logistic regression.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "multiple-regression")
+```

@@ -85,13 +85,23 @@ Each chapter's tutorial:
 - **The penguins extract.** `estimation/data/penguins_raw.csv` is the book's own
   `penguins_raw.csv`, unchanged: 344 rows, the original column names (`` `Body Mass
   (g)` `` and so on) and the text `NA` for missing values. Chapters 9, 10, 11 and 14
-  use it too, and share this copy. Students keep the raw names and
-  meet backticks for them.
+  use it too, and share this copy. Students meet backticks for the raw
+  names; a tutorial that fits models renames the four measurements first, as the book
+  does: `mass`, `flipper_length`, `culmen_length`, `culmen_depth` (multiple-regression).
 - **Simulation.** Every simulating chunk begins `set.seed(1)` unless the prompt gives
   another seed, and the prompt says so. Repeated samples are kept long, one row per
   draw with a `sample` column, and summarized with `.by = sample`, not with
   list-columns or `replicate()`. Standard deviations use `sd()` (n − 1), so results
   can differ from the book's `np.std` in the third decimal; say so where it shows.
+- **Regression tables.** `tidy(fit, conf.int = TRUE) |> select(-statistic) |>
+  knitr::kable(digits = c(0, k, k, 3, k, k))`, then `glance(fit) |> select(r.squared,
+  nobs)`, where k is one place finer than the smallest standard error and the prompt
+  states it. `kable()` because a tibble prints three significant digits, which breaks
+  the one-rounding rule. Logistic regression writes the response in the formula,
+  `glm(Sex == "MALE" ~ ..., family = binomial)`; pseudo R² is McFadden's,
+  `1 - deviance / null.deviance`, which statsmodels reports. Predictions come from
+  `augment(fit, newdata = _, type.predict = "response")` (R 4.2, as DESCRIPTION
+  requires).
 - **Comparing data with a model.** Discrete data: a `count()` table with a
   `proportion` column beside the model's `dbinom()` or `dpois()` column, then a bar
   chart with the model as points. Continuous data: `stat_ecdf()` for the data and

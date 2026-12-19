@@ -1,5 +1,9 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 11, *Multiple Regression* (`multiple-
+  regression`), with the Palmer penguins and the NSFG birth weights. The
+  package now requires R 4.2, for the `_` placeholder in pipes.
+
 * A data file that several tutorials use now ships once, in the first tutorial that uses it. Later tutorials download it from there and copy it in at render, so the NSFG pregnancy extract is no longer repeated in six tutorials.
 * Added the tutorial for Chapter 9, *Hypothesis Testing* (`hypothesis-
   testing`).

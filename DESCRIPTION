@@ -13,7 +13,7 @@ Description: Collection of tutorials, one per chapter, accompanying
     chapter's ideas in R, using AI to build an analysis in their own
     Quarto document. Built with the 'learnr2' package: each tutorial is a
     Quarto document rendered to a static web page.
-Depends: R (>= 4.1.0)
+Depends: R (>= 4.2.0)
 License: MIT + file LICENSE
 Copyright: See file inst/COPYRIGHTS for the sentences and figures from
     'Think Stats', which are under CC BY-NC-SA 4.0 and may not be used
@@ -27,6 +27,7 @@ URL: https://learnr2-tutorials.github.io/think.stats/, https://github.com/learnr
 Imports:
     learnr2
 Suggests:
+    broom,
     knitr,
     quarto,
     scales,
