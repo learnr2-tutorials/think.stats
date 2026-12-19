@@ -1,5 +1,9 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 4, *Cumulative Distribution Functions*
+  (`cumulative-distributions`), with a data file of the James Joyce Ramble 10K
+  results.
+
 * Added the tutorial for Chapter 3, *Probability Mass Functions*
   (`probability-mass-functions`).
 
