@@ -1,0 +1,28 @@
+think.stats itself is released under the MIT license; see the LICENSE file.
+Copyright (c) 2026 think.stats authors.
+
+The tutorials include material from a third-party work, which remains under
+its own license.
+
+----------------------------------------------------------------------------
+Think Stats: Exploratory Data Analysis in Python
+  Allen B. Downey
+  https://allendowney.github.io/ThinkStats/
+  https://github.com/AllenDowney/ThinkStats
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  International (CC BY-NC-SA 4.0), for the text. The book's code is
+  under the MIT license, but the tutorials restate it in R and copy none of it
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+  Covered material:
+
+  inst/tutorials/*/images/fig-*.png
+    Figures from the book. Each file is named after the book's own image
+    file or figure label, with a "fig-" prefix.
+    Changes: resized and compressed for the web.
+
+  Sentences copied into the tutorials' .qmd files
+    Sentences from the book, used as the tutorials' own prose without
+    quotation marks, some adapted to fit the tutorial (case, punctuation,
+    a pronoun, "tutorial" for "chapter"). Under the license's ShareAlike
+    term, the copied and adapted material stays under CC BY-NC-SA 4.0.

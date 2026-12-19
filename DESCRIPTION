@@ -1,0 +1,34 @@
+Package: think.stats
+Title: Tutorials for Think Stats, in R
+Version: 0.0.0.9000
+Authors@R:
+    c(
+    person(given = "David",
+           family = "Kane",
+           role = c("aut", "cre", "cph"),
+           email = "dave.kane@gmail.com",
+           comment = c(ORCID = "0000-0002-6660-3934")))
+Description: Collection of tutorials, one per chapter, accompanying
+    'Think Stats: Exploratory Data Analysis in Python' by Allen B. Downey. Students work through each
+    chapter's ideas in R, using AI to build an analysis in their own
+    Quarto document. Built with the 'learnr2' package: each tutorial is a
+    Quarto document rendered to a static web page.
+Depends: R (>= 4.1.0)
+License: MIT + file LICENSE
+Copyright: See file inst/COPYRIGHTS for the sentences and figures from
+    'Think Stats', which are under CC BY-NC-SA 4.0 and may not be used
+    commercially.
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Config/testthat/edition: 3
+BugReports: https://github.com/learnr2-tutorials/think.stats/issues
+URL: https://learnr2-tutorials.github.io/think.stats/, https://github.com/learnr2-tutorials/think.stats
+Imports:
+    learnr2
+Suggests:
+    knitr,
+    quarto,
+    testthat
+SystemRequirements: Quarto command line tool
+    (https://github.com/quarto-dev/quarto-cli).

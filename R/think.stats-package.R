@@ -1,0 +1,23 @@
+#' Tutorials for Think Stats, in R
+#'
+#' A collection of interactive tutorials, one per chapter, accompanying
+#' *Think Stats: Exploratory Data Analysis in Python* by Allen B. Downey.
+#' Tutorials are built with the learnr2 package: Quarto documents rendered to
+#' static web pages. Students do the work in their own `analysis.qmd`, using
+#' AI, and submit evidence of each step.
+#'
+#' @description
+#' The think.stats package provides interactive tutorials on exploratory data analysis, distributions, estimation, hypothesis testing, and regression, done in R.
+#'
+#' @section Tutorials:
+#' \itemize{
+#' }
+#'
+#' @section Running Tutorials:
+#' To run a tutorial, use:
+#' \code{learnr2::run_tutorial(name = "tutorial_name", package = "think.stats")}
+#'
+#' @importFrom learnr2 question
+#'
+#' @keywords internal
+"_PACKAGE"
