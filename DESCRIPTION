@@ -31,6 +31,7 @@ Suggests:
     knitr,
     quarto,
     scales,
+    survival,
     testthat,
     tidyverse
 SystemRequirements: Quarto command line tool

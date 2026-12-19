@@ -1,5 +1,10 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 13, *Survival Analysis* (`survival-
+  analysis`), with the book's light-bulb lifespans (`lamps.csv`) and a six-
+  column extract of its NSFG marriage file (`nsfg_marriage.csv.gz`). Adds
+  **survival** to Suggests.
+
 * Added the tutorial for Chapter 14, *Analytic Methods* (`analytic-methods`),
   which shares the penguins and NSFG extracts.
 
