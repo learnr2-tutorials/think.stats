@@ -68,5 +68,13 @@ providing the short name of the tutorial and the package name.
 The tutorials are being written, one per chapter, in the book’s order.
 Each is listed here when it is added.
 
+- *Exploratory Data Analysis* (“exploratory-data-analysis”). Chapter 1:
+  reading the National Survey of Family Growth pregnancy file and
+  checking it against the codebook, until a bar chart stretched to 100
+  pounds exposes the special codes 97 to 99 (and one 51-pound baby)
+  hiding in the birth weights; then converting ages from centiyears,
+  combining pounds and ounces, and summarizing 9,038 birth weights with
+  the mean, variance, and standard deviation.
+
 # 
 

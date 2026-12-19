@@ -111,6 +111,14 @@
 <ul><li>
 <strong>Reference tutorial:</strong> <code>inst/tutorials/exploratory-data-analysis/</code>. Copy its patterns.</li>
 <li>
+<strong>The NSFG extract.</strong> <code>exploratory-data-analysis/data/nsfg_preg.csv</code> holds all 13,593 rows of the 2002 pregnancy file and the 13 variables the book uses in any chapter, exactly as coded in the raw file: <code>agepreg</code> in centiyears, the special codes 97 to 99 and the one 51-pound baby kept. Its <code>data/README.txt</code> holds the R code that builds it. A later tutorial that uses the pregnancy data copies both files into its own <code>data/</code> and has students redo the cleaning, with the same names: <code>preg</code> for the raw tibble, <code>preg_clean</code> for the cleaned one (<code>agepreg / 100</code>; birth-weight codes 51, 97, 98, and 99 and ounce codes 97 to 99 set to <code>NA</code> with <code>if_else(x %in% c(...), NA, x)</code>; <code>totalwgt_lb = birthwgt_lb + birthwgt_oz / 16</code>). Never ship a pre-cleaned copy.</li>
+<li>
+<strong>Reading data.</strong> <code>read_csv("data/&lt;file&gt;.csv", show_col_types = FALSE)</code>, in a data chunk of its own. Nothing is cached unless it is slow.</li>
+<li>
+<strong>Plots.</strong> Every plot uses <code>theme_minimal()</code>. A distribution plot drops missing values and says how many it kept in its caption, in the form <code>"9,038 live births with a known weight\nSource: National Survey of Family Growth, 2002-2003"</code>.</li>
+<li>
+<strong>Long counts.</strong> A count with more than 20 rows is printed whole (<code>print(n = Inf)</code>), and the prompt says so.</li>
+<li>
 <strong>R, not Python.</strong> Every answer chunk is R. The tutorials follow the book’s chapters, order, data, and ideas, and do each analysis the way an R user would: the tidyverse for data and plots, base R’s <code>stats</code> functions (<code><a href="https://rdrr.io/r/stats/ecdf.html" class="external-link">ecdf()</a></code>, <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test()</a></code>) for the statistics, and a few established packages, such as <strong>survival</strong>, where the book uses a Python library. No answer chunk translates the book’s helper functions (<code>Pmf</code>, <code>Cdf</code>, <code>thinkstats.py</code>) line by line. The Introduction of the first tutorial says once that the book uses Python and the tutorials use R.</li>
 <li>
 <strong>Book sentences about Python.</strong> Never copy a sentence that names a Python function, object, or library (pandas, NumPy, <code>Pmf</code>, <code>empiricaldist</code>). Adapt it to describe what the R code does, or leave it out. The book’s sentences about statistics usually need no change.</li>

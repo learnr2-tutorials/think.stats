@@ -14,6 +14,10 @@ using AI, and submit evidence of each step.
 
 ## Tutorials
 
+- **Exploratory Data Analysis** (exploratory-data-analysis): Chapter 1 —
+  the NSFG, codebook validation, data cleaning, unit transformation,
+  mean, variance, and standard deviation
+
 ## Running Tutorials
 
 To run a tutorial, use:
