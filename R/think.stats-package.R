@@ -15,6 +15,7 @@
 #'   \item \strong{Distributions} (distributions): Chapter 2 --- frequency tables, mode, skew, outliers, effect size, pooled standard deviation, Cohen's effect size
 #'   \item \strong{Probability Mass Functions} (probability-mass-functions): Chapter 3 --- PMFs, normalizing, the mean and variance of a PMF, the class size paradox, comparing first babies and others
 #'   \item \strong{Cumulative Distribution Functions} (cumulative-distributions): Chapter 4 --- percentile ranks and percentiles, CDFs and their inverse, robust percentile-based statistics, comparing distributions with CDFs
+#'   \item \strong{Modeling Distributions} (modeling-distributions): Chapter 5 --- binomial, Poisson, and exponential models of skeet hits and hockey goals; normal and lognormal models of pumpkin, birth, and adult weights
 #' }
 #'
 #' @section Running Tutorials:

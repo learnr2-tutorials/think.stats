@@ -1,5 +1,9 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 5, *Modeling Distributions* (`modeling-
+  distributions`), with data files of Olympic skeet scores, NHL goal times,
+  and the 2008 BRFSS (`brfss.csv.gz`, which later tutorials reuse).
+
 * Added the tutorial for Chapter 4, *Cumulative Distribution Functions*
   (`cumulative-distributions`), with a data file of the James Joyce Ramble 10K
   results.

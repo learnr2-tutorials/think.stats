@@ -70,6 +70,17 @@ Each chapter's tutorial:
   codes 51, 97, 98, and 99 and ounce codes 97 to 99 set to `NA` with
   `if_else(x %in% c(...), NA, x)`; `totalwgt_lb = birthwgt_lb + birthwgt_oz / 16`).
   Never ship a pre-cleaned copy.
+- **The BRFSS extract.** `modeling-distributions/data/brfss.csv.gz` holds all 414,509
+  respondents to the 2008 Behavioral Risk Factor Surveillance System, with the three
+  variables the book uses in any chapter (`sex`, `htm3`, `wtkg2`), raw codes kept. Its
+  `data/README.txt` has the build code. Later tutorials copy it, with the same names:
+  `brfss` for the raw tibble, `brfss_clean` for the cleaned one
+  (`if_else(wtkg2 == 99999, NA, wtkg2 / 100)`, and the same for height's codes).
+- **Comparing data with a model.** Discrete data: a `count()` table with a
+  `proportion` column beside the model's `dbinom()` or `dpois()` column, then a bar
+  chart with the model as points. Continuous data: `stat_ecdf()` for the data and
+  `geom_function(fun = pnorm, args = list(...), linetype = "dashed")` for the model. The
+  model's parameters are given in the prompt, rounded from the student's own output.
 - **Reading data.** `read_csv("data/<file>.csv", show_col_types = FALSE)`, in a data
   chunk of its own. Nothing is cached unless it is slow.
 - **Plots.** Every plot uses `theme_minimal()`. A distribution plot drops missing

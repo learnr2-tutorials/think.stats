@@ -1,0 +1,1144 @@
+---
+title: "Modeling Distributions"
+subtitle: "Comparing skeet scores, hockey goals, and weights with binomial, Poisson, exponential, normal, and lognormal models."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 5
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 5: Modeling Distributions](https://allendowney.github.io/ThinkStats/chap05.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to model data with five theoretical distributions, the binomial, Poisson, exponential, normal, and lognormal, by computing each model's probabilities and comparing them with the data in tables and CDF plots. You will also see where a model fits, where it does not, and what the misfit tells you.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `modeling-distributions`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Modeling Distributions"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named modeling-distributions. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Modeling Distributions\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+The distributions we have used so far are called empirical distributions because they are based on empirical observations -- in other words, data. Many datasets we see in the real world can be closely approximated by a theoretical distribution, which is usually based on a simple mathematical function.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+In a skeet shooting competition, the number of hits and misses is well modeled by a binomial distribution. In games like hockey and soccer (football), the number of goals in a game follows a Poisson distribution, and the time between goals follows an exponential distribution.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `modeling-distributions` repo. Download these four files into it:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/skeet.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/nhl_goals.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/nsfg_preg.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/brfss.csv.gz
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the modeling-distributions repo. Download these four files into it: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/skeet.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/nhl_goals.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/nsfg_preg.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/modeling-distributions/data/brfss.csv.gz In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+brfss.csv.gz  nhl_goals.csv  nsfg_preg.csv  skeet.csv
+```
+
+###
+
+`skeet.csv` and `nhl_goals.csv` come from Wikipedia and from Hockey Reference, which the book's author downloaded in July 2024. `nsfg_preg.csv` is the same pregnancy file you cleaned in the Exploratory Data Analysis tutorial, and `brfss.csv.gz` is a compressed CSV, which `read_csv()` reads just like any other.
+
+## Binomial, Poisson, and exponential models
+
+As a first example, we'll consider the sport of skeet shooting, in which competitors use shotguns to shoot clay disks that are thrown into the air. In international competition, including the Olympics, there are five rounds with 25 targets per round, with additional rounds as needed to determine a winner.
+
+### Exercise 1
+
+Add a chunk that reads `data/skeet.csv` into a tibble named `skeet`, keeping the message about column types out of the rendered page, and prints `skeet`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/skeet.csv into a tibble named skeet, keeping the message about column types out of the rendered page, and prints skeet. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-1-answer
+#| echo: true
+skeet <- read_csv("data/skeet.csv", show_col_types = FALSE)
+
+skeet
+```
+
+###
+
+The table has one row for each competitor, with one column for each of five rounds. These are the 30 competitors in the qualification rounds of the men's skeet competition at the 2020 Summer Olympics, as listed on [Wikipedia](https://en.wikipedia.org/wiki/Shooting_at_the_2020_Summer_Olympics_%E2%80%93_Men%27s_skeet).
+
+### Exercise 2
+
+Delete the line that prints `skeet`, so that the chunk only reads the data. Start a new chunk that adds up each competitor's five rounds, and shows the `rank`, `athlete`, `total`, and that sum for every competitor whose sum is not equal to `total`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-2
+#| echo: false
+learnr2::question(
+  "Delete the line that prints skeet, so that the chunk only reads the data. Start a new chunk that adds up each competitor's five rounds, and shows the rank, athlete, total, and that sum for every competitor whose sum is not equal to total. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-2-answer
+#| echo: true
+skeet |>
+  mutate(sum_of_rounds = round_1 + round_2 + round_3 + round_4 + round_5) |>
+  filter(sum_of_rounds != total) |>
+  select(rank, athlete, total, sum_of_rounds)
+```
+
+###
+
+Azmy Mehelba's rounds add up to 114, but his rank of 19 sits between the competitors with 120 and those with 119, so his total of 120 is probably right and at least one of his round scores is wrong. Like the book, we use the round scores as published: 6 missing hits barely change a success rate computed from 3,750 shots.
+
+### Exercise 3
+
+Replace the code in that chunk so that it reshapes `skeet` to have one row for each round of each competitor, and then calculates the number of rounds, the number of shots (25 in each round), the total number of hits, and the overall success rate, which is hits divided by shots. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it reshapes skeet to have one row for each round of each competitor, and then calculates the number of rounds, the number of shots (25 in each round), the total number of hits, and the overall success rate, which is hits divided by shots. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-3-answer
+#| echo: true
+skeet |>
+  pivot_longer(starts_with("round_"), names_to = "round", values_to = "hits") |>
+  summarize(rounds = n(),
+            shots = 25 * rounds,
+            hits = sum(hits),
+            p = hits / shots)
+```
+
+###
+
+With 30 competitors, we have results from 150 rounds of 25 shots each, with 3,575 hits out of a total of 3,750 attempts. So the overall success rate is 95.3%.
+
+### Exercise 4
+
+As a model of a skeet-shooting competition, suppose that every participant has the same probability, `p`, of hitting every target. Then the number of hits in a round of 25 follows a *binomial distribution*: a theoretical distribution often used to model the number of successes or hits in a sequence of hits and misses.
+
+Replace the code in that chunk so that it counts the rounds with each number of hits, and then adds the proportion of rounds with that number of hits and the binomial probability of that many hits in 25 shots, with `p` equal to 0.953. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts the rounds with each number of hits, and then adds the proportion of rounds with that number of hits and the binomial probability of that many hits in 25 shots, with p equal to 0.953. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-4-answer
+#| echo: true
+skeet |>
+  pivot_longer(starts_with("round_"), names_to = "round", values_to = "hits") |>
+  count(hits) |>
+  mutate(proportion = n / sum(n),
+         binomial = dbinom(hits, size = 25, prob = 0.953))
+```
+
+###
+
+The binomial model is a good fit for the distribution of the data -- even though it makes the unrealistic assumption that all competitors have the same, unchanging capability. It predicts that 30.0% of rounds are perfect, and 34.0% of these 150 rounds were.
+
+### Exercise 5
+
+As another example where the outcomes of sports events follow predictable patterns, let's look at the number of goals scored in ice hockey games. From Hockey Reference, the book's author downloaded results of every game of the National Hockey League (NHL) 2023-2024 regular season (not including the playoffs), and extracted information about goals scored during 60 minutes of regulation play, not including overtime or tie-breaking shootouts.
+
+Start a new chunk that reads `data/nhl_goals.csv` into a tibble named `goals`, keeping the message about column types out of the rendered page, and prints `goals`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-5
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/nhl_goals.csv into a tibble named goals, keeping the message about column types out of the rendered page, and prints goals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-5-answer
+#| echo: true
+goals <- read_csv("data/nhl_goals.csv", show_col_types = FALSE)
+
+goals
+```
+
+###
+
+Each of the 7,899 rows is a goal: `game` identifies the game, and `time` is the number of seconds since the beginning of the game when the goal was scored. In the first game of the season, six goals were scored, the first after 424 seconds of play, the last after 3513 seconds -- with only 87 seconds left in the game.
+
+### Exercise 6
+
+Delete the line that prints `goals`, so that the chunk only reads the data. Start a new chunk that counts the goals in each game, from most to fewest. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-6
+#| echo: false
+learnr2::question(
+  "Delete the line that prints goals, so that the chunk only reads the data. Start a new chunk that counts the goals in each game, from most to fewest. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-6-answer
+#| echo: true
+goals |>
+  count(game, sort = TRUE)
+```
+
+###
+
+There were 1,312 games during the regular season. Each value of `game` contains the date of the game and a three-letter abbreviation for the home team, so the 17-goal game, `202402190MIN`, was played in Minnesota on February 19, 2024.
+
+### Exercise 7
+
+Replace the code in that chunk so that it calculates the number of games and the mean number of goals per game. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the number of games and the mean number of goals per game. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-7-answer
+#| echo: true
+goals |>
+  count(game) |>
+  summarize(games = n(), mean_goals = mean(n))
+```
+
+###
+
+The average number of goals per game is just over 6. If the goal-scoring probability is the same, and small, during each of a game's 3,600 seconds, the number of goals in a game is well modeled by a *Poisson distribution*, which is specified by a value usually denoted with the Greek letter λ, pronounced "lambda": the goal-scoring rate, here 6.02 goals per game.
+
+### Exercise 8
+
+Replace the code in that chunk so that it counts the games with each number of goals, and then adds the proportion of games with that number of goals and the Poisson probability of that many goals, with a rate of 6.02. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts the games with each number of goals, and then adds the proportion of games with that number of goals and the Poisson probability of that many goals, with a rate of 6.02. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-8-answer
+#| echo: true
+goals |>
+  count(game, name = "goals") |>
+  count(goals) |>
+  mutate(proportion = n / sum(n),
+         poisson = dpois(goals, lambda = 6.02))
+```
+
+###
+
+The model predicts that 16.1% of games have exactly 6 goals, and 18.6% did. R's **[stats](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Distributions.html)** package names its functions for each distribution with a prefix: `d` for the probability of a value, as in `dbinom()` and `dpois()`, `p` for a cumulative probability, `q` for a quantile, and `r` for random numbers.
+
+### Exercise 9
+
+Replace the code in that chunk with a bar chart of the proportion of games with each number of goals, with the Poisson probabilities drawn as points. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a bar chart of the proportion of games with each number of goals, with the Poisson probabilities drawn as points. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-9-answer
+#| echo: true
+#| fig-alt: "Bar chart of the proportion of games with each number of goals, from 1 to 17, with a point for the Poisson probability of each. The bars rise to a peak at 6 goals and fall away on both sides, and the points sit close to the tops of the bars."
+goals |>
+  count(game, name = "goals") |>
+  count(goals) |>
+  mutate(proportion = n / sum(n),
+         poisson = dpois(goals, lambda = 6.02)) |>
+  ggplot(aes(x = goals)) +
+  geom_col(aes(y = proportion)) +
+  geom_point(aes(y = poisson))
+```
+
+###
+
+The Poisson distribution fits the data well, which suggests that it is a good model of the goal-scoring process in hockey. One small miss: the model expects about 3 of the 1,312 games to have no goals in regulation, and none did.
+
+### Exercise 10
+
+The Poisson model assumes that a goal is equally likely during any second of a game. Replace the code in that chunk with a histogram of the times of all the goals, with one bar for each minute of play. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-10
+#| echo: false
+learnr2::question(
+  "The Poisson model assumes that a goal is equally likely during any second of a game. Replace the code in that chunk with a histogram of the times of all the goals, with one bar for each minute of play. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-10-answer
+#| echo: true
+#| fig-alt: "Histogram of the time of each goal, in seconds, with one bar per minute from 0 to 3,600. Most bars are between about 100 and 150 goals, the first bar is under 100, and the last two bars jump to about 250 and 275."
+goals |>
+  ggplot(aes(x = time)) +
+  geom_histogram(binwidth = 60, boundary = 0)
+```
+
+###
+
+If you ask a hockey fan whether that's true, they would say no, and they would be right. The first minute has fewer than 100 goals, and each of the last two has about twice as many as a typical minute, as teams that are behind replace their goalie with an extra skater and often give up a goal into the empty net.
+
+### Exercise 11
+
+Under the same model, it turns out, the time until the first goal follows an *exponential distribution*: a theoretical distribution often used to model the time between events.
+
+Replace the code in that chunk so that it finds the time of the first goal in each game, and then calculates the mean of those times and the goal-scoring rate, which is one divided by the mean. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it finds the time of the first goal in each game, and then calculates the mean of those times and the goal-scoring rate, which is one divided by the mean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-11-answer
+#| echo: true
+goals |>
+  summarize(first_goal = min(time), .by = game) |>
+  summarize(mean = mean(first_goal), rate = 1 / mean)
+```
+
+###
+
+If we expect 6 goals per sixty-minute game, we expect one goal every 10 minutes, on average, but the first goal came after 660 seconds, 11 minutes, on average. The rate is the average number of events per unit of time -- in this example it is goals per second, 0.00152.
+
+### Exercise 12
+
+Replace the code in that chunk with a plot of the CDF of the first-goal times, with the CDF of an exponential distribution with a rate of 1/660 drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-12
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of the CDF of the first-goal times, with the CDF of an exponential distribution with a rate of 1/660 drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-12-answer
+#| echo: true
+#| fig-alt: "Plot of the CDF of the time of the first goal, from 0 to 3,600 seconds, with a dashed curve for the exponential model. Both rise steeply and then level off near 1, and the data run slightly below the model before about 1,000 seconds."
+goals |>
+  summarize(first_goal = min(time), .by = game) |>
+  ggplot(aes(x = first_goal)) +
+  stat_ecdf() +
+  geom_function(fun = pexp, args = list(rate = 1 / 660), linetype = "dashed")
+```
+
+###
+
+The data deviate from the model in some places -- it looks like there are fewer goals in the first 1000 seconds than the model predicts. But still, the model fits the data well.
+
+### Exercise 13
+
+Improve the plot. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of games and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of games and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-13-answer
+#| echo: true
+#| fig-alt: "Plot of the percentage of NHL games with a goal by each time, from 0 to 3,600 seconds, for the data and for a dashed exponential model. The exponential model fits the time of the first goal well, though fewer games have an early goal than it predicts."
+goals |>
+  summarize(first_goal = min(time), .by = game) |>
+  ggplot(aes(x = first_goal)) +
+  stat_ecdf(aes(color = "Data")) +
+  geom_function(aes(color = "Exponential model"), fun = pexp,
+                args = list(rate = 1 / 660), linetype = "dashed") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Time of the First Goal in NHL Games",
+       subtitle = "An exponential model fits well, though fewer games have an early goal than it predicts",
+       x = "Time of First Goal (seconds)",
+       y = "Games with a Goal by That Time",
+       color = NULL,
+       caption = "1,312 games of the 2023-2024 regular season, in regulation play\nSource: Hockey Reference")
+```
+
+###
+
+The underlying assumption of these models -- the Poisson model of goals and the exponential model of times -- is that a goal is equally likely during any second of a game. The real world violates assumptions like these in many ways, as the empty-net goals show, but theoretical distributions often fit real data remarkably well.
+
+### Exercise 14
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Model skeet hits and hockey goals
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: binomial-poisson-and-exponential-models-14
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Model skeet hits and hockey goals In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c2f4a1 (HEAD -> main, origin/main) Model skeet hits and hockey goals
+a7c03f4 Initial commit
+```
+
+###
+
+Like all models, theoretical distributions are abstractions, which means they leave out details that are considered irrelevant. The Poisson and exponential models leave out how a hockey game ends, and still describe a whole season of goals with a single number, the rate.
+
+## Normal and lognormal models
+
+Many things we measure in the real world follow a *normal distribution*, also known as a Gaussian distribution or a "bell curve". To see where these distributions come from, let's consider a model of the way giant pumpkins grow.
+
+### Exercise 1
+
+Suppose that each day, a pumpkin gains 1 pound if the weather is bad, 2 pounds if the weather is fair, and 3 pounds if the weather is good. And suppose the weather each day is bad, fair, or good with the same probability.
+
+Start a new chunk that sets the random seed to 1, simulates the weights of 1,001 pumpkins after 100 days of growth, and then calculates the mean and standard deviation of their weights. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-1
+#| echo: false
+learnr2::question(
+  "Suppose that each day, a pumpkin gains 1 pound if the weather is bad, 2 pounds if the weather is fair, and 3 pounds if the weather is good. And suppose the weather each day is bad, fair, or good with the same probability. Start a new chunk that sets the random seed to 1, simulates the weights of 1,001 pumpkins after 100 days of growth, and then calculates the mean and standard deviation of their weights. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-1-answer
+#| echo: true
+set.seed(1)
+
+tibble(weight = replicate(1001, sum(sample(1:3, 100, replace = TRUE)))) |>
+  summarize(mean = mean(weight), sd = sd(weight))
+```
+
+###
+
+The mean is close to 200 pounds and the standard deviation is about 8 pounds. Each pumpkin's weight is the sum of 100 random daily gains, and your numbers may differ a little from ours if your code draws the random numbers in a different order.
+
+### Exercise 2
+
+Replace the summary in that chunk with a plot of the CDF of the simulated weights, with the CDF of a normal distribution with mean 200 and standard deviation 8.13 drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-and-lognormal-models-2
+#| echo: false
+learnr2::question(
+  "Replace the summary in that chunk with a plot of the CDF of the simulated weights, with the CDF of a normal distribution with mean 200 and standard deviation 8.13 drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-2-answer
+#| echo: true
+#| fig-alt: "Plot of the CDF of 1,001 simulated pumpkin weights, from about 175 to 225 pounds, with a dashed curve for a normal model. The S-shaped steps of the data follow the dashed curve almost exactly."
+set.seed(1)
+
+tibble(weight = replicate(1001, sum(sample(1:3, 100, replace = TRUE)))) |>
+  ggplot(aes(x = weight)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 200, sd = 8.13), linetype = "dashed")
+```
+
+###
+
+The normal model fits the distribution of the weights very well. In general, when we add up enough random factors, the sum tends to follow a normal distribution, which is a consequence of the Central Limit Theorem.
+
+### Exercise 3
+
+To see how well the normal distribution fits real data, we'll look at the distribution of birth weights in the National Survey of Family Growth (NSFG).
+
+Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-3
+#| echo: false
+learnr2::question(
+  "To see how well the normal distribution fits real data, we'll look at the distribution of birth weights in the National Survey of Family Growth (NSFG). Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-3-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+This is the NSFG pregnancy file from the Exploratory Data Analysis tutorial: 13,593 pregnancies from 2002 and 2003, with the raw codes. The birth weights are in two columns, `birthwgt_lb` and `birthwgt_oz`, each with special codes that need cleaning before they can be combined.
+
+### Exercise 4
+
+Delete the line that prints `preg`, so that the chunk only reads the data. Start a new chunk that creates a tibble named `preg_clean` from `preg`, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then calculate the number of known values of `totalwgt_lb`, their mean, and their standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-4
+#| echo: false
+learnr2::question(
+  "Delete the line that prints preg, so that the chunk only reads the data. Start a new chunk that creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then calculate the number of known values of totalwgt_lb, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-4-answer
+#| echo: true
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  summarize(n = n(), mean = mean(totalwgt_lb), sd = sd(totalwgt_lb))
+```
+
+###
+
+The average of the 9,038 birth weights is about 7.27 pounds, and the standard deviation is 1.4 pounds, but as we've seen, there are some outliers in this dataset that are probably errors. To reduce the effect of the outliers on the estimated mean and standard deviation, we can remove the highest and lowest values.
+
+### Exercise 5
+
+Delete the lines that calculate the summary, so that the chunk only creates `preg_clean`. Start a new chunk that keeps the known values of `totalwgt_lb`, drops the lightest 1% and the heaviest 1% of them, and then calculates the number of weights left, their mean, and their standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-5
+#| echo: false
+learnr2::question(
+  "Delete the lines that calculate the summary, so that the chunk only creates preg_clean. Start a new chunk that keeps the known values of totalwgt_lb, drops the lightest 1% and the heaviest 1% of them, and then calculates the number of weights left, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-5-answer
+#| echo: true
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  filter(between(totalwgt_lb, quantile(totalwgt_lb, 0.01), quantile(totalwgt_lb, 0.99))) |>
+  summarize(n = n(), mean = mean(totalwgt_lb), sd = sd(totalwgt_lb))
+```
+
+###
+
+With the trimmed data, the mean is a little higher, 7.28 pounds, and the standard deviation is substantially lower, 1.24 pounds. We'll use the trimmed data to make a normal model.
+
+### Exercise 6
+
+Replace the code in that chunk with a plot of the CDF of all the known values of `totalwgt_lb`, with the CDF of a normal distribution with the trimmed mean and standard deviation, 7.28 and 1.24, drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-and-lognormal-models-6
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a plot of the CDF of all the known values of totalwgt_lb, with the CDF of a normal distribution with the trimmed mean and standard deviation, 7.28 and 1.24, drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-6-answer
+#| echo: true
+#| fig-alt: "Plot of the CDF of birth weights, from 0 to about 15 pounds, with a dashed curve for a normal model. The data follow the model closely above 5 pounds, but below 5 pounds the data curve sits to the left of, and above, the model."
+preg_clean |>
+  drop_na(totalwgt_lb) |>
+  ggplot(aes(x = totalwgt_lb)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 7.28, sd = 1.24), linetype = "dashed")
+```
+
+###
+
+The normal model fits the data well except below 5 pounds, where the distribution of the data is to the left of the model -- that is, the lightest babies are lighter than we'd expect in a normal distribution. The model puts 3.3% of babies under 5 pounds, but 4.7% of these babies were.
+
+### Exercise 7
+
+Now suppose that a pumpkin's growth is proportional to its current weight, so big pumpkins gain more weight per day than small pumpkins. Each day, a pumpkin gains 3% of its weight if the weather is bad, 5% if the weather is fair, and 7% if the weather is good, again with equal probability.
+
+Start a new chunk that sets the random seed to 1, simulates the weights of 1,001 pumpkins that start at 1 pound and grow this way for 100 days, and then calculates the mean and standard deviation of their weights, and the mean and standard deviation of the base-10 logarithms of their weights. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-7
+#| echo: false
+learnr2::question(
+  "Now suppose that a pumpkin's growth is proportional to its current weight, so big pumpkins gain more weight per day than small pumpkins. Each day, a pumpkin gains 3% of its weight if the weather is bad, 5% if the weather is fair, and 7% if the weather is good, again with equal probability. Start a new chunk that sets the random seed to 1, simulates the weights of 1,001 pumpkins that start at 1 pound and grow this way for 100 days, and then calculates the mean and standard deviation of their weights, and the mean and standard deviation of the base-10 logarithms of their weights. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-7-answer
+#| echo: true
+set.seed(1)
+
+tibble(weight = replicate(1001, prod(sample(c(1.03, 1.05, 1.07), 100, replace = TRUE)))) |>
+  summarize(mean = mean(weight),
+            sd = sd(weight),
+            log_mean = mean(log10(weight)),
+            log_sd = sd(log10(weight)))
+```
+
+###
+
+The average weight is about 131 pounds, and the standard deviation is about 20 pounds, because each weight is now the product of 100 random factors, not a sum. We can show mathematically that these weights follow a *lognormal distribution*, which means that the logarithms of the weights follow a normal distribution, here with mean 2.11 and standard deviation 0.067.
+
+### Exercise 8
+
+If people are like pumpkins, where the change in weight from year to year is proportionate to their current weight, we might expect the distribution of adult weights to follow a lognormal distribution. The National Center for Chronic Disease Prevention and Health Promotion conducts an annual survey as part of the Behavioral Risk Factor Surveillance System (BRFSS).
+
+Start a new chunk that reads `data/brfss.csv.gz` into a tibble named `brfss`, keeping the message about column types out of the rendered page, and prints `brfss`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-8
+#| echo: false
+learnr2::question(
+  "If people are like pumpkins, where the change in weight from year to year is proportionate to their current weight, we might expect the distribution of adult weights to follow a lognormal distribution. The National Center for Chronic Disease Prevention and Health Promotion conducts an annual survey as part of the Behavioral Risk Factor Surveillance System (BRFSS). Start a new chunk that reads data/brfss.csv.gz into a tibble named brfss, keeping the message about column types out of the rendered page, and prints brfss. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-8-answer
+#| echo: true
+brfss <- read_csv("data/brfss.csv.gz", show_col_types = FALSE)
+
+brfss
+```
+
+###
+
+In 2008, they interviewed 414,509 respondents and asked about their demographics, health, and health risks. Our file keeps three of the survey's variables, with their raw codes: `sex`, height in centimeters (`htm3`), and weight (`wtkg2`).
+
+### Exercise 9
+
+Delete the line that prints `brfss`, so that the chunk only reads the data. Start a new chunk that calculates the minimum, median, and maximum of `wtkg2`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-9
+#| echo: false
+learnr2::question(
+  "Delete the line that prints brfss, so that the chunk only reads the data. Start a new chunk that calculates the minimum, median, and maximum of wtkg2. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-9-answer
+#| echo: true
+brfss |>
+  summarize(min = min(wtkg2), median = median(wtkg2), max = max(wtkg2))
+```
+
+###
+
+No adult weighs 7,727 kilograms: `wtkg2` is the weight in kilograms times 100, so the median is 77.27 kg. The maximum, 99999, is the code for a missing weight, like the 97 to 99 codes in the NSFG.
+
+### Exercise 10
+
+Replace the code in that chunk so that it creates a tibble named `brfss_clean` from `brfss`, in which the value 99999 in `wtkg2` is a missing value and the other values are converted to kilograms. Then calculate the number of known weights, their mean, and their standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: normal-and-lognormal-models-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it creates a tibble named brfss_clean from brfss, in which the value 99999 in wtkg2 is a missing value and the other values are converted to kilograms. Then calculate the number of known weights, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-10-answer
+#| echo: true
+brfss_clean <- brfss |>
+  mutate(wtkg2 = if_else(wtkg2 == 99999, NA, wtkg2 / 100))
+
+brfss_clean |>
+  drop_na(wtkg2) |>
+  summarize(n = n(), mean = mean(wtkg2), sd = sd(wtkg2))
+```
+
+###
+
+Among the data they collected are the weights of 398,484 respondents, and the mean is about 79 kg. Many respondents gave a round number of pounds: the two most common values, 68.18 and 90.91 kg, are 150 and 200 pounds.
+
+### Exercise 11
+
+Delete the lines that calculate the summary, so that the chunk only creates `brfss_clean`. Start a new chunk with a plot of the CDF of the known weights, with the CDF of a normal distribution with mean 79.0 and standard deviation 19.5 drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-and-lognormal-models-11
+#| echo: false
+learnr2::question(
+  "Delete the lines that calculate the summary, so that the chunk only creates brfss_clean. Start a new chunk with a plot of the CDF of the known weights, with the CDF of a normal distribution with mean 79.0 and standard deviation 19.5 drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-11-answer
+#| echo: true
+#| fig-alt: "Plot of the CDF of adult weights, from 20 to about 300 kilograms, with a dashed curve for a normal model. The data rise later than the model below about 60 kilograms, and above about 110 kilograms they have a longer tail than the model."
+brfss_clean |>
+  drop_na(wtkg2) |>
+  ggplot(aes(x = wtkg2)) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 79.0, sd = 19.5), linetype = "dashed")
+```
+
+###
+
+The normal distribution might be a good enough model for this data, for some purposes -- but let's see if we can do better. The normal model puts 6.8% of adults at or below 50 kg, but only 3.3% of these adults were.
+
+### Exercise 12
+
+The base-10 logarithms of the known weights have a mean of 1.89 and a standard deviation of 0.103. Replace the code in that chunk with a plot of the CDF of the logarithms of the known weights, with the CDF of a normal distribution with that mean and standard deviation drawn as a dashed line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-and-lognormal-models-12
+#| echo: false
+learnr2::question(
+  "The base-10 logarithms of the known weights have a mean of 1.89 and a standard deviation of 0.103. Replace the code in that chunk with a plot of the CDF of the logarithms of the known weights, with the CDF of a normal distribution with that mean and standard deviation drawn as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-12-answer
+#| echo: true
+#| fig-alt: "Plot of the CDF of the base-10 logarithms of adult weights, from about 1.3 to 2.5, with a dashed curve for a normal model. The steps of the data follow the dashed curve closely along its whole length."
+brfss_clean |>
+  drop_na(wtkg2) |>
+  ggplot(aes(x = log10(wtkg2))) +
+  stat_ecdf() +
+  geom_function(fun = pnorm, args = list(mean = 1.89, sd = 0.103), linetype = "dashed")
+```
+
+###
+
+The normal model fits the logarithms better than it fits the weights themselves, which suggests that proportional growth is a better model of weight gain than additive growth. At or below 50 kg, the lognormal model predicts 3.2% of adults, close to the 3.3% in the data.
+
+### Exercise 13
+
+Improve the plot. Show the weights themselves, in kilograms, on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of adults and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: normal-and-lognormal-models-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Show the weights themselves, in kilograms, on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of adults and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: normal-and-lognormal-models-13-answer
+#| echo: true
+#| fig-alt: "Plot of the percentage of adults at or below each weight, on a logarithmic axis from 20 to about 300 kilograms, for 398,484 BRFSS respondents and for a dashed lognormal model. Adult weights follow a lognormal distribution closely, with the data's steps lying along the model's curve."
+brfss_clean |>
+  drop_na(wtkg2) |>
+  ggplot(aes(x = wtkg2)) +
+  stat_ecdf(aes(color = "Data")) +
+  geom_function(aes(color = "Lognormal model"),
+                fun = \(x) pnorm(log10(x), mean = 1.89, sd = 0.103),
+                linetype = "dashed") +
+  scale_x_log10() +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Adult Weights in the BRFSS",
+       subtitle = "Adult weights follow a lognormal distribution: their logarithms are close to normal",
+       x = "Weight (kg, log scale)",
+       y = "Adults at or Below That Weight",
+       color = NULL,
+       caption = "398,484 adults with a known weight\nSource: Behavioral Risk Factor Surveillance System, 2008")
+```
+
+###
+
+Sometimes we can explain why an observed distribution has a particular form. For example, we found that adult weights are well-modeled by a lognormal distribution, which suggests that changes in weight from year to year might be proportional to current weight.
+
+###
+
+People sometimes talk as if data are generated by models. For example, they might say that the distribution of human heights is normal, or the distribution of income is lognormal, but taken literally, these claims cannot be true -- there are always differences between the real world and mathematical models.
+
+## Summary
+
+This tutorial covered [Chapter 5: Modeling Distributions](https://allendowney.github.io/ThinkStats/chap05.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to model data with five theoretical distributions, the binomial, Poisson, exponential, normal, and lognormal, by computing each model's probabilities and comparing them with the data in tables and CDF plots. You have also seen where a model fits, where it does not, and what the misfit tells you.
+
+For why sums of many random factors tend to follow a normal distribution, read about the Central Limit Theorem in [Chapter 14: Analytic Methods](https://allendowney.github.io/ThinkStats/chap14.html). For the probability, cumulative probability, quantile, and random-number functions R provides for these and many other distributions, see the **stats** package's help page, [Distributions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Distributions.html).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/modeling-distributions/blob/main/analysis.qmd
+```
+
+###
+
+Theoretical models are also a form of data compression. When a model fits a dataset well, a small set of numbers can summarize a large amount of data, as two numbers, 1.89 and 0.103, summarize the weights of 398,484 adults.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/modeling-distributions/
+```
+
+###
+
+All models are imperfect, and data from the real world never fit a theoretical distribution perfectly. Models are useful if they capture the relevant aspects of the real world and leave out unneeded details, but what is relevant or unneeded depends on what you are planning to use the model for.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "modeling-distributions")
+```
