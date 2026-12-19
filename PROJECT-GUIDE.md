@@ -82,6 +82,16 @@ Each chapter's tutorial:
   rename and clean them, as the book does. A later tutorial copies the file and repeats
   that work. The book redistributes its excerpt "with their permission"; ours is a
   subset of it.
+- **The penguins extract.** `estimation/data/penguins_raw.csv` is the book's own
+  `penguins_raw.csv`, unchanged: 344 rows, the original column names (`` `Body Mass
+  (g)` `` and so on) and the text `NA` for missing values. Chapters 9, 10, 11 and 14
+  use it too; each copies the file and its README. Students keep the raw names and
+  meet backticks for them.
+- **Simulation.** Every simulating chunk begins `set.seed(1)` unless the prompt gives
+  another seed, and the prompt says so. Repeated samples are kept long, one row per
+  draw with a `sample` column, and summarized with `.by = sample`, not with
+  list-columns or `replicate()`. Standard deviations use `sd()` (n − 1), so results
+  can differ from the book's `np.std` in the third decimal; say so where it shows.
 - **Comparing data with a model.** Discrete data: a `count()` table with a
   `proportion` column beside the model's `dbinom()` or `dpois()` column, then a bar
   chart with the model as points. Continuous data: `stat_ecdf()` for the data and

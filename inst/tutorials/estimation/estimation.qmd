@@ -1,0 +1,1177 @@
+---
+title: "Estimation"
+subtitle: "Simulating penguin weights to compare estimators, then resampling real weights for a standard error and a confidence interval."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 8
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 8: Estimation](https://allendowney.github.io/ThinkStats/chap08.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn what makes an estimator good, by simulating penguin weights to test whether the sample mean and median are consistent, unbiased, accurate, and robust, and how to estimate the precision of an estimate from real data, by resampling the weights of chinstrap penguins to find a standard error and a confidence interval.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `estimation`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Estimation"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named estimation. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Estimation\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+Suppose you want to predict who will win an upcoming election in a town of 10,000 people. If you survey a random subset of the people, you can use the sample to infer the voting preferences of the population, and this process, using a sample to make inferences about a population, is called *statistical inference*.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+Statistical inference includes estimation, which is the topic of this tutorial, and hypothesis testing, which is the topic of the next one. Both rest on the same idea: a statistic computed from a sample would come out differently from another sample, and we need to know by how much.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `estimation` repo. Download `penguins_raw.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the estimation repo. Download penguins_raw.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/estimation/data/penguins_raw.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+penguins_raw.csv
+```
+
+###
+
+`penguins_raw.csv` holds measurements of penguins near Palmer Station, Antarctica, collected for a [2014 study](https://doi.org/10.1371/journal.pone.0090081) by Kristen Gorman, Tony Williams, and William Fraser, and released by Allison Horst, Alison Hill, and Kristen Gorman in the **[palmerpenguins](https://allisonhorst.github.io/palmerpenguins/)** package. Since version 4.5.0, R itself ships the same data as `penguins_raw`.
+
+## Weighing penguins
+
+Suppose you are a researcher in Antarctica, studying local populations of penguins. It would be impractical to weigh every penguin in the environment, so your plan is to collect a random sample of 10 penguins each week, weigh them, and use the sample to estimate the mean of the entire population, which is called the *population mean*.
+
+### Exercise 1
+
+For purposes of demonstration, we'll assume that penguin weights are drawn from a normal distribution with known mean and standard deviation.
+
+Start a new chunk that sets the random seed to 1 and then makes a tibble with one column, `weight`: a sample of 10 penguin weights drawn from a normal distribution with mean 3.7 kg and standard deviation 0.46 kg. Print it. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-1
+#| echo: false
+learnr2::question(
+  "For purposes of demonstration, we'll assume that penguin weights are drawn from a normal distribution with known mean and standard deviation. Start a new chunk that sets the random seed to 1 and then makes a tibble with one column, weight: a sample of 10 penguin weights drawn from a normal distribution with mean 3.7 kg and standard deviation 0.46 kg. Print it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-1-answer
+#| echo: true
+set.seed(1)
+
+tibble(weight = rnorm(10, mean = 3.7, sd = 0.46))
+```
+
+###
+
+The values 3.7 and 0.46 are the *parameters* of the normal distribution, which means that they specify a particular distribution. Given these parameters, we can simulate the sampling process and generate a sample of any size, like these 10 weights from 3.32 to 4.43 kg.
+
+### Exercise 2
+
+Replace the code in that chunk so that it draws the same sample, with the same seed, and then calculates its mean and its median. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it draws the same sample, with the same seed, and then calculates its mean and its median. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-2-answer
+#| echo: true
+set.seed(1)
+
+tibble(weight = rnorm(10, mean = 3.7, sd = 0.46)) |>
+  summarize(mean = mean(weight), median = median(weight))
+```
+
+###
+
+The mean, 3.76 kg, and the median, 3.82 kg, are different enough that we should wonder which is a better estimate. A statistic, like the sample mean or median, that's used to estimate a property of a population is called an *estimator*.
+
+### Exercise 3
+
+As a first experiment, let's see how the sample mean and sample median behave as the sample size increases.
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble of 50 sample sizes from 10 to 100,000, equally spaced on a logarithmic scale and rounded down to whole numbers. For each size, draw one sample of that size from the same normal distribution and compute its mean, then draw another and compute its median. Print the tibble. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-3
+#| echo: false
+learnr2::question(
+  "As a first experiment, let's see how the sample mean and sample median behave as the sample size increases. Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble of 50 sample sizes from 10 to 100,000, equally spaced on a logarithmic scale and rounded down to whole numbers. For each size, draw one sample of that size from the same normal distribution and compute its mean, then draw another and compute its median. Print the tibble. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-3-answer
+#| echo: true
+set.seed(1)
+
+tibble(n = as.integer(10^seq(1, 5, length.out = 50))) |>
+  mutate(sample_mean = map_dbl(n, \(size) mean(rnorm(size, mean = 3.7, sd = 0.46))),
+         sample_median = map_dbl(n, \(size) median(rnorm(size, mean = 3.7, sd = 0.46))))
+```
+
+###
+
+With 10 penguins, the median misses the actual mean of 3.7 kg by 0.17 kg. Your numbers may differ a little from ours if your code draws the random numbers in a different order, but the pattern as the samples grow will be the same.
+
+### Exercise 4
+
+Replace the printed tibble with a line plot of the two estimates against the sample size, one line for each estimator, with a logarithmic x-axis and a horizontal line at the actual mean, 3.7 kg. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: weighing-penguins-4
+#| echo: false
+learnr2::question(
+  "Replace the printed tibble with a line plot of the two estimates against the sample size, one line for each estimator, with a logarithmic x-axis and a horizontal line at the actual mean, 3.7 kg. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-4-answer
+#| echo: true
+#| fig-alt: "Line plot of the sample mean and the sample median against sample size, on a logarithmic x-axis from 10 to 100,000, with a horizontal line at 3.7. Both lines swing between about 3.5 and 3.9 for small samples and close in on 3.7 as the samples grow."
+set.seed(1)
+
+tibble(n = as.integer(10^seq(1, 5, length.out = 50))) |>
+  mutate(sample_mean = map_dbl(n, \(size) mean(rnorm(size, mean = 3.7, sd = 0.46))),
+         sample_median = map_dbl(n, \(size) median(rnorm(size, mean = 3.7, sd = 0.46)))) |>
+  pivot_longer(c(sample_mean, sample_median), names_to = "estimator", values_to = "estimate") |>
+  ggplot(aes(x = n, y = estimate, color = estimator)) +
+  geom_hline(yintercept = 3.7, color = "gray") +
+  geom_line() +
+  scale_x_log10()
+```
+
+###
+
+For both estimators, the estimates converge to the actual value as the sample size increases. This demonstrates that they are *consistent*, which is one of the properties a good estimator should have.
+
+### Exercise 5
+
+In the plot, the estimates are sometimes too high and sometimes too low, and the variation looks roughly symmetric around the true value. That suggests another experiment: collect many samples with the same size, compute many estimates, and find the average of the estimates.
+
+Start a new chunk that sets the random seed to 1 and creates a tibble named `samples`, holding 10,001 samples of 10 penguin weights from the same normal distribution. Give it one row for each penguin, with a column `sample` that numbers the samples from 1 to 10,001, and a column `weight`. Print `samples`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-5
+#| echo: false
+learnr2::question(
+  "In the plot, the estimates are sometimes too high and sometimes too low, and the variation looks roughly symmetric around the true value. That suggests another experiment: collect many samples with the same size, compute many estimates, and find the average of the estimates. Start a new chunk that sets the random seed to 1 and creates a tibble named samples, holding 10,001 samples of 10 penguin weights from the same normal distribution. Give it one row for each penguin, with a column sample that numbers the samples from 1 to 10,001, and a column weight. Print samples. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-5-answer
+#| echo: true
+set.seed(1)
+
+samples <- tibble(sample = rep(1:10001, each = 10),
+                  weight = rnorm(100010, mean = 3.7, sd = 0.46))
+
+samples
+```
+
+###
+
+`samples` has 100,010 rows, 10 for each simulated sample, and its first 10 weights are the sample you drew in the first exercise, because the seed is the same. With every penguin in its own row, labeled by its sample, one grouped summary can compute an estimate for all 10,001 samples at once.
+
+### Exercise 6
+
+Delete the line that prints `samples`, so that the chunk only creates it. Start a new chunk that computes the mean and the median of each sample, and then the average of the 10,001 sample means and the average of the 10,001 sample medians. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-6
+#| echo: false
+learnr2::question(
+  "Delete the line that prints samples, so that the chunk only creates it. Start a new chunk that computes the mean and the median of each sample, and then the average of the 10,001 sample means and the average of the 10,001 sample medians. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-6-answer
+#| echo: true
+samples |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  summarize(mean_of_means = mean(sample_mean), mean_of_medians = mean(sample_median))
+```
+
+###
+
+Both averages are 3.70, very close to the actual mean we used to generate the samples. These results demonstrate that the sample mean and median are *unbiased* estimators, which means that they are correct on average.
+
+### Exercise 7
+
+So far, both estimators are consistent and unbiased, so it's still not clear which is better. As one way to quantify accuracy, consider the *mean squared error* (MSE): the mean of the squares of the differences between the estimates and the actual value.
+
+Replace the two averages in that chunk with the MSE of the sample means and the MSE of the sample medians, using the actual value, 3.7 kg. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-7
+#| echo: false
+learnr2::question(
+  "So far, both estimators are consistent and unbiased, so it's still not clear which is better. As one way to quantify accuracy, consider the mean squared error (MSE): the mean of the squares of the differences between the estimates and the actual value. Replace the two averages in that chunk with the MSE of the sample means and the MSE of the sample medians, using the actual value, 3.7 kg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-7-answer
+#| echo: true
+samples |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  summarize(mse_mean = mean((sample_mean - 3.7)^2),
+            mse_median = mean((sample_median - 3.7)^2))
+```
+
+###
+
+If we have samples with size 10 and we use the sample mean to estimate the population mean, the average squared error is about 0.021 kilograms squared, and with the sample median it is about 0.029. In this example, the sample mean is better than the sample median, and in general, if the data are drawn from a normal distribution, it is the *best* unbiased estimator of the population mean, in the sense that it minimizes MSE.
+
+### Exercise 8
+
+MSE is hard to interpret: in this example, its units are kilograms squared. One solution is to use the square root of MSE, called *root mean squared error* (RMSE). Another option is to use the average of the absolute values of the errors, called the *mean absolute error* (MAE).
+
+Replace the code in that chunk so that it calculates the RMSE and the MAE of the sample means and of the sample medians. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-8
+#| echo: false
+learnr2::question(
+  "MSE is hard to interpret: in this example, its units are kilograms squared. One solution is to use the square root of MSE, called root mean squared error (RMSE). Another option is to use the average of the absolute values of the errors, called the mean absolute error (MAE). Replace the code in that chunk so that it calculates the RMSE and the MAE of the sample means and of the sample medians. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-8-answer
+#| echo: true
+samples |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  summarize(rmse_mean = sqrt(mean((sample_mean - 3.7)^2)),
+            rmse_median = sqrt(mean((sample_median - 3.7)^2)),
+            mae_mean = mean(abs(sample_mean - 3.7)),
+            mae_median = mean(abs(sample_median - 3.7)))
+```
+
+###
+
+On average, we expect the sample mean to be off by about 0.116 kg, and the sample median to be off by 0.137 kg, so the sample mean is probably the better choice, at least for this example. Notice that we can only compute these errors because we know the actual value, and in practice, we usually don't: if we knew the actual value, we wouldn't have to estimate it.
+
+### Exercise 9
+
+The Exploratory Data Analysis tutorial showed two ways to compute the variance of a sample: dividing the sum of the squared deviations by `n`, or by `n - 1`, as `var()` does. The reason there are two ways is that one is a biased estimator of the population variance, and the other is unbiased.
+
+Replace the code in that chunk so that it computes both variances of each sample in `samples`, and then the average of each across the 10,001 samples. Add a column with the actual population variance, 0.46 squared. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-9
+#| echo: false
+learnr2::question(
+  "The Exploratory Data Analysis tutorial showed two ways to compute the variance of a sample: dividing the sum of the squared deviations by n, or by n - 1, as var() does. The reason there are two ways is that one is a biased estimator of the population variance, and the other is unbiased. Replace the code in that chunk so that it computes both variances of each sample in samples, and then the average of each across the 10,001 samples. Add a column with the actual population variance, 0.46 squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-9-answer
+#| echo: true
+samples |>
+  summarize(biased = mean((weight - mean(weight))^2),
+            unbiased = var(weight),
+            .by = sample) |>
+  summarize(mean_biased = mean(biased),
+            mean_unbiased = mean(unbiased),
+            actual = 0.46^2)
+```
+
+###
+
+Dividing by `n` gives 0.192 on average, too low compared with the actual 0.212, which confirms that it is biased, while dividing by `n - 1` gives 0.213, very close to the actual value. With sample size 10, the difference between the biased and unbiased estimators is about 10%, which might be non-negligible, but with sample size 100, the difference is only 1%, which is small enough that it probably doesn't matter in practice.
+
+### Exercise 10
+
+Now let's consider a different scenario. Suppose that 2% of the time, when you try to weigh a penguin, it accidentally presses the units button on the scale and the weight gets recorded in pounds instead of kilograms.
+
+Replace the code in that chunk so that it sets the random seed to 1, multiplies 2% of the weights in `samples`, chosen at random, by 2.2, the number of pounds in a kilogram, and plots the density of all 100,010 weights. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: weighing-penguins-10
+#| echo: false
+learnr2::question(
+  "Now let's consider a different scenario. Suppose that 2% of the time, when you try to weigh a penguin, it accidentally presses the units button on the scale and the weight gets recorded in pounds instead of kilograms. Replace the code in that chunk so that it sets the random seed to 1, multiplies 2% of the weights in samples, chosen at random, by 2.2, the number of pounds in a kilogram, and plots the density of all 100,010 weights. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-10-answer
+#| echo: true
+#| fig-alt: "Density plot of 100,010 simulated penguin weights, from about 2 to 11 kg. A tall peak sits near 3.7 kg, and a very low, flat bump spreads from about 6 to 10 kg."
+set.seed(1)
+
+samples |>
+  mutate(weight = weight * sample(c(1, 2.2), n(), replace = TRUE, prob = c(0.98, 0.02))) |>
+  ggplot(aes(x = weight)) +
+  geom_density()
+```
+
+###
+
+In addition to the mode near 3.7 kg, the measurement errors introduce a second, much smaller mode near 8 kilograms. Assuming that the errors go unnoticed, each one is an outlier in its sample.
+
+### Exercise 11
+
+Replace the plot in that chunk so that, with the same errors, it computes the mean and the median of each sample, and then the average of the sample means, the average of the sample medians, and the MSE of each, using the actual value, 3.7 kg. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-11
+#| echo: false
+learnr2::question(
+  "Replace the plot in that chunk so that, with the same errors, it computes the mean and the median of each sample, and then the average of the sample means, the average of the sample medians, and the MSE of each, using the actual value, 3.7 kg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-11-answer
+#| echo: true
+set.seed(1)
+
+samples |>
+  mutate(weight = weight * sample(c(1, 2.2), n(), replace = TRUE, prob = c(0.98, 0.02))) |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  summarize(mean_of_means = mean(sample_mean),
+            mean_of_medians = mean(sample_median),
+            mse_mean = mean((sample_mean - 3.7)^2),
+            mse_median = mean((sample_median - 3.7)^2))
+```
+
+###
+
+The measurement errors cause the sample mean to be higher, on average, than 3.7 kg, and its MSE more than triples, to 0.071. The average of the sample medians, 3.71, is also higher than 3.7 kg, but it is not off by nearly as much, and its MSE, 0.031, is now less than half that of the means.
+
+### Exercise 12
+
+Replace the summary at the end of that chunk with a density plot of the 10,001 sample means and the 10,001 sample medians, one curve for each estimator, each filled with its own color and partly transparent so that both show. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: weighing-penguins-12
+#| echo: false
+learnr2::question(
+  "Replace the summary at the end of that chunk with a density plot of the 10,001 sample means and the 10,001 sample medians, one curve for each estimator, each filled with its own color and partly transparent so that both show. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-12-answer
+#| echo: true
+#| fig-alt: "Two overlapping density plots, one of 10,001 sample means and one of 10,001 sample medians. Both peak near 3.7, but the curve for the means has a long shoulder to the right, from about 4 to 5, that the curve for the medians lacks."
+set.seed(1)
+
+samples |>
+  mutate(weight = weight * sample(c(1, 2.2), n(), replace = TRUE, prob = c(0.98, 0.02))) |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  pivot_longer(-sample, names_to = "estimator", values_to = "estimate") |>
+  ggplot(aes(x = estimate, fill = estimator)) +
+  geom_density(alpha = 0.5)
+```
+
+###
+
+The two curves overlap near 3.7 kg, but the sample means have a shoulder to the right, from about 4 to 5 kg, that the medians lack. A sample of 10 has an 18% chance, 1 minus 0.98 to the 10th power, of holding at least one weight recorded in pounds, and one such weight drags the mean up by about 0.44 kg but barely moves the median.
+
+### Exercise 13
+
+Improve the plot. Add a dashed vertical line at the actual mean, 3.7 kg. Label the estimators "Mean" and "Median". Add a title, an x-axis label, a subtitle that states the main finding, and a caption giving the number of samples and the source of the weights. Remove the y-axis, since density values mean nothing to a reader. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: weighing-penguins-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Add a dashed vertical line at the actual mean, 3.7 kg. Label the estimators \"Mean\" and \"Median\". Add a title, an x-axis label, a subtitle that states the main finding, and a caption giving the number of samples and the source of the weights. Remove the y-axis, since density values mean nothing to a reader. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: weighing-penguins-13-answer
+#| echo: true
+#| fig-alt: "Overlapping density plots of the sample mean and the sample median of 10,001 simulated samples of 10 penguin weights, with 2% of weights recorded in pounds, and a dashed line at 3.7 kg. Weights recorded in pounds pull many sample means far above 3.7 kg, but the sample medians stay close to it."
+set.seed(1)
+
+samples |>
+  mutate(weight = weight * sample(c(1, 2.2), n(), replace = TRUE, prob = c(0.98, 0.02))) |>
+  summarize(sample_mean = mean(weight), sample_median = median(weight), .by = sample) |>
+  pivot_longer(-sample, names_to = "estimator", names_prefix = "sample_", values_to = "estimate") |>
+  mutate(estimator = str_to_title(estimator)) |>
+  ggplot(aes(x = estimate, fill = estimator)) +
+  geom_density(alpha = 0.5) +
+  geom_vline(xintercept = 3.7, linetype = "dashed") +
+  theme_minimal() +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank()) +
+  labs(title = "Sample Means and Medians of Penguin Weights with Recording Errors",
+       subtitle = "Weights recorded in pounds pull many sample means far above 3.7 kg,\nbut the sample medians stay close to it",
+       x = "Estimate of the Population Mean (kg)",
+       y = NULL,
+       fill = "Estimator",
+       caption = "10,001 simulated samples of 10 weights, 2% of them recorded in pounds\nSource: normal distribution with mean 3.7 kg and standard deviation 0.46 kg")
+```
+
+###
+
+If measurements actually come from a normal distribution, the sample mean minimizes MSE, but this scenario violates that assumption, so the sample mean doesn't minimize MSE. The sample median is less sensitive to outliers, and estimators that deal well with outliers, and similar violations of assumptions, are said to be *robust*.
+
+### Exercise 14
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Compare the sample mean and median as estimators
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: weighing-penguins-14
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Compare the sample mean and median as estimators In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+3c8f1a7 (HEAD -> main, origin/main) Compare the sample mean and median as estimators
+9e2b4d0 Initial commit
+```
+
+###
+
+The word "bias" means different things in different contexts, which can be a source of confusion. In this context, "unbiased" means that the average of the estimates is the actual value, and the plot shows that the median, while not unbiased here either, is off by much less.
+
+## Sampling distributions
+
+So far we've been working with simulated data, assuming that penguin weights are drawn from a normal distribution with known parameters. Now let's see what happens with real data.
+
+### Exercise 1
+
+Add a chunk that reads `data/penguins_raw.csv` into a tibble named `penguins`, keeping the message about column types out of the rendered page, and prints `penguins`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/penguins_raw.csv into a tibble named penguins, keeping the message about column types out of the rendered page, and prints penguins. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-1-answer
+#| echo: true
+penguins <- read_csv("data/penguins_raw.csv", show_col_types = FALSE)
+
+penguins
+```
+
+###
+
+Each of the 344 rows is a penguin, and `Body Mass (g)` is its weight in grams. Column names with spaces and parentheses, like `Body Mass (g)`, are not valid R names, so code that uses them has to wrap them in backticks.
+
+### Exercise 2
+
+Delete the line that prints `penguins`, so that the chunk only reads the data. Start a new chunk that counts the penguins of each species. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-2
+#| echo: false
+learnr2::question(
+  "Delete the line that prints penguins, so that the chunk only reads the data. Start a new chunk that counts the penguins of each species. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-2-answer
+#| echo: true
+penguins |>
+  count(Species)
+```
+
+###
+
+The dataset includes three penguin species: 152 Adelie, 68 Chinstrap, and 124 Gentoo. Each `Species` value carries its scientific name too, such as *Pygoscelis antarctica* for the chinstrap.
+
+### Exercise 3
+
+Replace the code in that chunk so that it calculates, for each species, the mean of `Body Mass (g)`, leaving out missing values, and the number of missing values. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates, for each species, the mean of Body Mass (g), leaving out missing values, and the number of missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-3-answer
+#| echo: true
+penguins |>
+  summarize(mean_mass = mean(`Body Mass (g)`, na.rm = TRUE),
+            missing = sum(is.na(`Body Mass (g)`)),
+            .by = Species)
+```
+
+###
+
+Adelie and chinstrap penguins average about the same weight, 3,701 and 3,733 grams, while Gentoo penguins are much heavier, at 5,076 grams, so an average over all three species would describe none of them. Two penguins, an Adelie and a Gentoo, have no body mass at all.
+
+### Exercise 4
+
+Replace the code in that chunk so that it shows `Species`, `Individual ID`, and `Comments` for the penguins whose `Body Mass (g)` is missing. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it shows Species, Individual ID, and Comments for the penguins whose Body Mass (g) is missing. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-4-answer
+#| echo: true
+penguins |>
+  filter(is.na(`Body Mass (g)`)) |>
+  select(Species, `Individual ID`, Comments)
+```
+
+###
+
+Both comments start with "Adult not sampled", so the researchers never weighed these two penguins. That is why the book says that the researchers at Palmer Station measured and weighed 342 penguins, not 344.
+
+### Exercise 5
+
+For the first example we'll select just the chinstrap penguins.
+
+Replace the code in that chunk so that it creates a tibble named `chinstrap` with one column, `weight`, holding the body mass of each chinstrap penguin in kilograms. Print `chinstrap`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-5
+#| echo: false
+learnr2::question(
+  "For the first example we'll select just the chinstrap penguins. Replace the code in that chunk so that it creates a tibble named chinstrap with one column, weight, holding the body mass of each chinstrap penguin in kilograms. Print chinstrap. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-5-answer
+#| echo: true
+chinstrap <- penguins |>
+  filter(str_starts(Species, "Chinstrap")) |>
+  transmute(weight = `Body Mass (g)` / 1000)
+
+chinstrap
+```
+
+###
+
+These 68 penguins are a sample, and the population is every chinstrap penguin in the colonies the researchers studied, whose mean weight nobody can measure directly. Dividing grams by 1,000 puts their weights in kilograms, the units of the simulated weights in the previous section.
+
+### Exercise 6
+
+Delete the line that prints `chinstrap`, so that the chunk only creates it. Start a new chunk with a density plot of the chinstrap weights, and a dotted vertical line at their mean. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: sampling-distributions-6
+#| echo: false
+learnr2::question(
+  "Delete the line that prints chinstrap, so that the chunk only creates it. Start a new chunk with a density plot of the chinstrap weights, and a dotted vertical line at their mean. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-6-answer
+#| echo: true
+#| fig-alt: "Density plot of the weights of 68 chinstrap penguins, from about 2.7 to 4.8 kg, with a dotted vertical line at the mean. The curve is a single hump that peaks near 3.7 kg, just left of the dotted line."
+chinstrap |>
+  ggplot(aes(x = weight)) +
+  geom_density() +
+  geom_vline(xintercept = mean(chinstrap$weight), linetype = "dotted")
+```
+
+###
+
+The weights form a single hump, roughly symmetric around the mean, with a few penguins as light as 2.7 kg and as heavy as 4.8 kg. That bell shape makes a normal distribution a reasonable model of the population they come from.
+
+### Exercise 7
+
+Replace the plot in that chunk with the number of chinstrap weights, their mean, and their standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-7
+#| echo: false
+learnr2::question(
+  "Replace the plot in that chunk with the number of chinstrap weights, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-7-answer
+#| echo: true
+chinstrap |>
+  summarize(n = n(), mean = mean(weight), sd = sd(weight))
+```
+
+###
+
+The sample mean is about 3.7 kg. If you are asked to estimate the population mean, 3.73 kg is a reasonable choice, but that number alone says nothing about how precise the estimate is.
+
+### Exercise 8
+
+One way to measure that precision is to compute the *sampling distribution* of the mean, which shows how much the estimated mean varies from one sample to another. Fortunately, there's a simple way to approximate the sampling distribution, called *resampling*: use the sample to make a model of the population, then use the model to simulate the sampling process.
+
+Replace the code in that chunk so that it sets the random seed to 1 and creates a tibble named `sample_means`. Generate 1,001 new samples of 68 weights, the same size as the original, from a normal distribution with the mean and standard deviation of the chinstrap weights, and keep the mean of each sample. Print `sample_means`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-8
+#| echo: false
+learnr2::question(
+  "One way to measure that precision is to compute the sampling distribution of the mean, which shows how much the estimated mean varies from one sample to another. Fortunately, there's a simple way to approximate the sampling distribution, called resampling: use the sample to make a model of the population, then use the model to simulate the sampling process. Replace the code in that chunk so that it sets the random seed to 1 and creates a tibble named sample_means. Generate 1,001 new samples of 68 weights, the same size as the original, from a normal distribution with the mean and standard deviation of the chinstrap weights, and keep the mean of each sample. Print sample_means. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-8-answer
+#| echo: true
+set.seed(1)
+
+sample_means <- tibble(sample = rep(1:1001, each = 68),
+                       weight = rnorm(1001 * 68,
+                                      mean = mean(chinstrap$weight),
+                                      sd = sd(chinstrap$weight))) |>
+  summarize(sample_mean = mean(weight), .by = sample)
+
+sample_means
+```
+
+###
+
+This is *parametric resampling*, which means we use the sample to estimate the parameters of the population and then use a theoretical distribution to generate new samples. Each of the 1,001 rows is the mean of one hypothetical sample of 68 chinstrap penguins: 3.78, 3.74, 3.73, and so on.
+
+### Exercise 9
+
+Delete the line that prints `sample_means`, so that the chunk only creates it. Start a new chunk with a density plot of the 1,001 sample means. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: sampling-distributions-9
+#| echo: false
+learnr2::question(
+  "Delete the line that prints sample_means, so that the chunk only creates it. Start a new chunk with a density plot of the 1,001 sample means. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-9-answer
+#| echo: true
+#| fig-alt: "Density plot of 1,001 simulated sample means of chinstrap penguin weight, from about 3.6 to 3.9 kg. It is a single, roughly symmetric hump centered near 3.73 kg."
+sample_means |>
+  ggplot(aes(x = sample_mean)) +
+  geom_density()
+```
+
+###
+
+This result approximates the sampling distribution of the sample mean. It shows how much we expect the sample mean to vary if we collect many samples of the same size, from about 3.6 to 3.9 kg here, assuming that our model of the population is accurate.
+
+### Exercise 10
+
+To quantify the width of the sampling distribution, one option is to compute its standard deviation, and the result is called the *standard error*.
+
+Replace the plot in that chunk with the standard deviation of the 1,001 sample means. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-10
+#| echo: false
+learnr2::question(
+  "To quantify the width of the sampling distribution, one option is to compute its standard deviation, and the result is called the standard error. Replace the plot in that chunk with the standard deviation of the 1,001 sample means. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-10-answer
+#| echo: true
+sample_means |>
+  summarize(standard_error = sd(sample_mean))
+```
+
+###
+
+In this case, the standard error is about 0.046 kg, so if we collect many samples, we expect the sample means to vary by about 0.046 kg, on average. People often confuse standard error and standard deviation: standard deviation quantifies variation in measurements, and standard error quantifies the precision of an estimate.
+
+### Exercise 11
+
+Add two columns to that summary: the standard deviation of the chinstrap weights, and that standard deviation divided by the square root of the number of chinstrap penguins. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-11
+#| echo: false
+learnr2::question(
+  "Add two columns to that summary: the standard deviation of the chinstrap weights, and that standard deviation divided by the square root of the number of chinstrap penguins. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-11-answer
+#| echo: true
+sample_means |>
+  summarize(standard_error = sd(sample_mean),
+            sd = sd(chinstrap$weight),
+            approximation = sd / sqrt(nrow(chinstrap)))
+```
+
+###
+
+Standard deviation tells you how much penguins differ in weight, 0.384 kg, and standard error tells you how precise an estimate is, 0.046 kg: they are answers to different questions. However, there is a relationship between them, and dividing the standard deviation by the square root of the sample size gives 0.0466, close to what we got by resampling.
+
+### Exercise 12
+
+Another way to summarize the sampling distribution is to compute a *confidence interval*. For example, a 90% confidence interval contains 90% of the values in the sampling distribution, which we can find by computing the 5th and 95th percentiles.
+
+Replace the code in that chunk with the 5th and 95th percentiles of the 1,001 sample means. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: sampling-distributions-12
+#| echo: false
+learnr2::question(
+  "Another way to summarize the sampling distribution is to compute a confidence interval. For example, a 90% confidence interval contains 90% of the values in the sampling distribution, which we can find by computing the 5th and 95th percentiles. Replace the code in that chunk with the 5th and 95th percentiles of the 1,001 sample means. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-12-answer
+#| echo: true
+sample_means |>
+  summarize(lower = quantile(sample_mean, 0.05),
+            upper = quantile(sample_mean, 0.95))
+```
+
+###
+
+To interpret a confidence interval, it is tempting to say that there is a 90% chance that the population mean for chinstrap penguins is between 3.66 and 3.81 kg. Under a strict philosophy of probability called *frequentism*, this interpretation would not be allowed, but the book's author argues that under reasonable philosophies of probability, a confidence interval means what people expect it to mean.
+
+### Exercise 13
+
+Replace the code in that chunk with a density plot of the 1,001 sample means, with dashed vertical lines at their 5th and 95th percentiles. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: sampling-distributions-13
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a density plot of the 1,001 sample means, with dashed vertical lines at their 5th and 95th percentiles. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-13-answer
+#| echo: true
+#| fig-alt: "Density plot of 1,001 simulated sample means of chinstrap penguin weight, a single hump centered near 3.73 kg, with dashed vertical lines near 3.66 and 3.81 kg that cut off the two tails."
+sample_means |>
+  ggplot(aes(x = sample_mean)) +
+  geom_density() +
+  geom_vline(xintercept = quantile(sample_means$sample_mean, c(0.05, 0.95)),
+             linetype = "dashed")
+```
+
+###
+
+The dashed lines cut off the lowest 5% and the highest 5% of the sample means, so the 90% confidence interval is the middle of the sampling distribution. Confidence intervals only quantify variability due to sampling, that is, measuring only part of the population.
+
+### Exercise 14
+
+Improve the plot. Add a title, an x-axis label, a subtitle that states the estimate and its 90% confidence interval, and a caption giving the number of simulated samples and the source of the data. Remove the y-axis, since density values mean nothing to a reader. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: sampling-distributions-14
+#| echo: false
+learnr2::question(
+  "Improve the plot. Add a title, an x-axis label, a subtitle that states the estimate and its 90% confidence interval, and a caption giving the number of simulated samples and the source of the data. Remove the y-axis, since density values mean nothing to a reader. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: sampling-distributions-14-answer
+#| echo: true
+#| fig-alt: "Density plot of 1,001 simulated sample means of the weight of 68 chinstrap penguins, with dashed lines at the 5th and 95th percentiles. The mean weight of chinstrap penguins is estimated at 3.73 kg, with a 90% confidence interval from 3.66 to 3.81 kg."
+sample_means |>
+  ggplot(aes(x = sample_mean)) +
+  geom_density() +
+  geom_vline(xintercept = quantile(sample_means$sample_mean, c(0.05, 0.95)),
+             linetype = "dashed") +
+  theme_minimal() +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank()) +
+  labs(title = "Sampling Distribution of the Mean Weight of Chinstrap Penguins",
+       subtitle = "The mean weight is about 3.73 kg, with a 90% confidence interval from 3.66 to 3.81 kg",
+       x = "Sample Mean of Weight (kg)",
+       y = NULL,
+       caption = "1,001 simulated samples of 68 chinstrap penguins\nSource: Palmer Station Antarctica LTER, 2007-2009")
+```
+
+###
+
+The sampling distribution does not account for other sources of error, notably sampling bias and measurement error. When you report an estimated quantity, it is useful to quantify variability due to sampling by reporting a standard error or a confidence interval, but remember that this variability is only one source of error, and often it is not the biggest.
+
+###
+
+Suppose that instead of penguins, you want to know the average weight of women in your city, and you call random numbers from the phone book: the sample leaves out people without phones and people with unlisted numbers. If factors like income, employment, and household size are related to weight, the results of your survey would be affected one way or another, and this problem is called *sampling bias* because it is a property of the sampling process.
+
+## Summary
+
+This tutorial covered [Chapter 8: Estimation](https://allendowney.github.io/ThinkStats/chap08.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned what makes an estimator good, by simulating penguin weights to test whether the sample mean and median are consistent, unbiased, accurate, and robust, and how to estimate the precision of an estimate from real data, by resampling the weights of chinstrap penguins to find a standard error and a confidence interval.
+
+For the penguins themselves, read the study the data come from, [Gorman, Williams, and Fraser (2014)](https://doi.org/10.1371/journal.pone.0090081), and the **palmerpenguins** [documentation](https://allisonhorst.github.io/palmerpenguins/), which describes every column of `penguins_raw`.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your three plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your three plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/estimation/blob/main/analysis.qmd
+```
+
+###
+
+Telephone sampling is also vulnerable to self-selection, which is a kind of sampling bias. Some people will refuse to answer the question, and if the tendency to refuse is related to weight, that would affect the results.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/estimation/
+```
+
+###
+
+If you ask people how much they weigh, rather than weighing them, the results might not be accurate: even helpful respondents might round up or down if they are uncomfortable with their actual weight. These inaccuracies are examples of *measurement error*, like the penguin weights recorded in pounds.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "estimation")
+```
