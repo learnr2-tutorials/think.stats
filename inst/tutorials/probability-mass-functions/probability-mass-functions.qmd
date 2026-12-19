@@ -1,0 +1,1114 @@
+---
+title: "Probability Mass Functions"
+subtitle: "Turning counts into probabilities, finding the class size paradox, and comparing the pregnancy lengths of first babies and others."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 3
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 3: Probability Mass Functions](https://allendowney.github.io/ThinkStats/chap03.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to turn a frequency table into a probability mass function (PMF), how to compute the mean, variance, and mode of a PMF, how the class size paradox makes a sample of students give a biased view of class sizes, and how PMFs let you compare groups of different sizes.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `probability-mass-functions`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Probability Mass Functions"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named probability-mass-functions. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Probability Mass Functions\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+In the previous chapter, the book represented distributions using frequency tables, which contain a set of values and their frequencies -- that is, the number of times each value appears. This chapter introduces another way to describe a distribution, a probability mass function (PMF), which contains a set of values and their probabilities.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+In R, a tibble with one column of values and one column of probabilities is all a PMF needs to be, and **[dplyr](https://dplyr.tidyverse.org/)** does every calculation in this tutorial. Packages such as **[distributional](https://pkg.mitchelloharawild.com/distributional/)** represent whole distributions as objects, with methods for their means and variances.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `probability-mass-functions` repo. Download `class_sizes.csv` into it from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-mass-functions/data/class_sizes.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the probability-mass-functions repo. Download class_sizes.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-mass-functions/data/class_sizes.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+class_sizes.csv
+```
+
+###
+
+Suppose that a college offers 65 classes in a given semester, and we are given the number of classes in each of several size ranges. `class_sizes.csv` holds the chapter's table of those counts, for a college the book makes up to show what can go wrong when students report the sizes of their classes.
+
+## PMFs and the class size paradox
+
+At many American colleges and universities, the student-to-faculty ratio is about 10:1. But students are often surprised that many of their classes have more than 10 students, sometimes a lot more.
+
+### Exercise 1
+
+Add a chunk that reads `data/class_sizes.csv` into a tibble named `classes`, keeping the message about column types out of the rendered page, and prints `classes`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that reads data/class_sizes.csv into a tibble named classes, keeping the message about column types out of the rendered page, and prints classes. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-1-answer
+#| echo: true
+classes <- read_csv("data/class_sizes.csv", show_col_types = FALSE)
+
+classes
+```
+
+###
+
+Each row is a range of class sizes, from `min_size` to `max_size` students, and `count` is the number of classes in that range. The book writes the first range as `[5, 10)`, a notation that means that 5 is included in the interval and 10 is not.
+
+### Exercise 2
+
+Since we don't know the sizes of the classes in each interval, let's assume that all sizes are at the midpoint of the range. In the chunk, before printing, add a column, `size`, that holds the midpoint of each range, halfway between `min_size` and `max_size`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-2
+#| echo: false
+learnr2::question(
+  "Since we don't know the sizes of the classes in each interval, let's assume that all sizes are at the midpoint of the range. In the chunk, before printing, add a column, size, that holds the midpoint of each range, halfway between min_size and max_size. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-2-answer
+#| echo: true
+classes <- read_csv("data/class_sizes.csv", show_col_types = FALSE) |>
+  mutate(size = (min_size + max_size) / 2)
+
+classes
+```
+
+###
+
+The sizes run from 7 to 47 in steps of 5. Every class in a range now counts as the midpoint, so the 8 classes of 5 to 9 students are all treated as classes of 7.
+
+### Exercise 3
+
+Delete the line that prints `classes`, so that the chunk only reads the data. Start a new chunk that calculates the total number of classes and the mean class size: the sum of each size times its count, divided by the number of classes. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-3
+#| echo: false
+learnr2::question(
+  "Delete the line that prints classes, so that the chunk only reads the data. Start a new chunk that calculates the total number of classes and the mean class size: the sum of each size times its count, divided by the number of classes. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-3-answer
+#| echo: true
+classes |>
+  summarize(n = sum(count),
+            mean_size = sum(size * count) / n)
+```
+
+###
+
+If you ask the college for the average class size, they report the mean of this distribution, which is 23.7. That is the 1,540 students in all 65 classes, divided by 65.
+
+### Exercise 4
+
+Replace the code in that chunk so that it adds a column, `actual`, that divides each count by the total number of classes, and prints the result. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it adds a column, actual, that divides each count by the total number of classes, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-4-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count))
+```
+
+###
+
+If we divide the frequencies by `n`, they represent proportions, rather than counts. We can also think of these proportions as probabilities: if we choose a random class, the probability we choose a class of 17 is 0.215, the probability we choose a class of 32 is 0.185, and so on.
+
+### Exercise 5
+
+Given a PMF, we can still compute the mean, but the process is different -- we have to multiply the probabilities and quantities and add up the products. Replace the code in that chunk so that, after adding `actual`, it calculates the sum of the probabilities and the mean class size computed that way. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-5
+#| echo: false
+learnr2::question(
+  "Given a PMF, we can still compute the mean, but the process is different -- we have to multiply the probabilities and quantities and add up the products. Replace the code in that chunk so that, after adding actual, it calculates the sum of the probabilities and the mean class size computed that way. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-5-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count)) |>
+  summarize(total = sum(actual),
+            mean_size = sum(actual * size))
+```
+
+###
+
+Because we divided through by `n`, the sum of the probabilities is 1, which means that this distribution is *normalized*. A normalized frequency table represents a *probability mass function* (PMF), so-called because probabilities associated with discrete values are also called "probability masses".
+
+### Exercise 6
+
+Given a PMF, we can compute the variance by computing the deviation of each quantity from the mean. Then we multiply the squared deviations by the probabilities and add up the products. Replace the code in that chunk so that it calculates the mean, the variance computed that way, and the standard deviation. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-6
+#| echo: false
+learnr2::question(
+  "Given a PMF, we can compute the variance by computing the deviation of each quantity from the mean. Then we multiply the squared deviations by the probabilities and add up the products. Replace the code in that chunk so that it calculates the mean, the variance computed that way, and the standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-6-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count)) |>
+  summarize(mean_size = sum(actual * size),
+            variance = sum(actual * (size - mean_size)^2),
+            sd = sqrt(variance))
+```
+
+###
+
+From the variance, we can compute the standard deviation in the usual way. A standard deviation of 11.3 students, around a mean of 23.7, says that class sizes at this college vary a lot.
+
+### Exercise 7
+
+Replace the code in that chunk so that, after adding `actual`, it keeps only the row with the highest probability. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that, after adding actual, it keeps only the row with the highest probability. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-7-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count)) |>
+  slice_max(actual)
+```
+
+###
+
+The *mode*, the value with the highest probability, is a size of 17, for the 14 classes of 15 to 19 students. But the 12 classes of 30 to 34 students are a close second, at 18.5%, and no single number shows that.
+
+### Exercise 8
+
+Replace the code in that chunk with a bar chart of the PMF: one bar for each class size, as tall as its probability. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a bar chart of the PMF: one bar for each class size, as tall as its probability. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-8-answer
+#| echo: true
+#| fig-alt: "Bar chart of the probability of each class size, from 7 to 47. It has two peaks, the taller at 17, above 0.2, and the other at 32, with short bars at 22, 42, and 47."
+classes |>
+  mutate(actual = count / sum(count)) |>
+  ggplot(aes(x = size, y = actual)) +
+  geom_col()
+```
+
+###
+
+The PMF has two peaks, at 17 and at 32. The three smallest sizes, 7, 12, and 17, hold 46% of the classes.
+
+### Exercise 9
+
+If you survey a group of students, ask them how many students are in their classes, and compute the mean, the average is bigger. In a class with size `x`, there are `x` students who observe that class. Replace the code in that chunk so that, after adding `actual`, it adds a column, `observed`, that multiplies each probability by the class size and then divides by the sum of those products, and prints the result. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-9
+#| echo: false
+learnr2::question(
+  "If you survey a group of students, ask them how many students are in their classes, and compute the mean, the average is bigger. In a class with size x, there are x students who observe that class. Replace the code in that chunk so that, after adding actual, it adds a column, observed, that multiplies each probability by the class size and then divides by the sum of those products, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-9-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count),
+         observed = actual * size / sum(actual * size))
+```
+
+###
+
+The probability of observing a class is proportional to its size. The classes of 7 are 12.3% of all classes but only 3.6% of what students observe, while the classes of 32 rise from 18.5% to 24.9%.
+
+### Exercise 10
+
+Replace the printing in that chunk with a summary that calculates the mean class size of each distribution, `actual` and `observed`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-10
+#| echo: false
+learnr2::question(
+  "Replace the printing in that chunk with a summary that calculates the mean class size of each distribution, actual and observed. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-10-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count),
+         observed = actual * size / sum(actual * size)) |>
+  summarize(actual_mean = sum(actual * size),
+            observed_mean = sum(observed * size))
+```
+
+###
+
+In the observed distribution there are fewer small classes and more large ones. And the biased mean is 29.1, almost 25% higher than the actual mean.
+
+### Exercise 11
+
+It is also possible to invert this operation, by dividing the observed probabilities by the sizes and normalizing again. Add a third column, `debiased`, computed that way from `observed`, and add its mean to the summary. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-11
+#| echo: false
+learnr2::question(
+  "It is also possible to invert this operation, by dividing the observed probabilities by the sizes and normalizing again. Add a third column, debiased, computed that way from observed, and add its mean to the summary. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-11-answer
+#| echo: true
+classes |>
+  mutate(actual = count / sum(count),
+         observed = actual * size / sum(actual * size),
+         debiased = (observed / size) / sum(observed / size)) |>
+  summarize(actual_mean = sum(actual * size),
+            observed_mean = sum(observed * size),
+            debiased_mean = sum(debiased * size))
+```
+
+###
+
+The mean of the debiased PMF is the same as the mean of the actual distribution we started with. So if you can't get reliable data from a college, you can choose a random sample of students, ask how many students are in their classes, and use the biased result to estimate the actual distribution.
+
+### Exercise 12
+
+Replace the code in that chunk with a bar chart that compares the `actual` and `observed` distributions, with side-by-side bars of different colors for each class size. To do that, first reshape the data so that the two probabilities sit in one column, with another column saying which distribution each one belongs to. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-12
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a bar chart that compares the actual and observed distributions, with side-by-side bars of different colors for each class size. To do that, first reshape the data so that the two probabilities sit in one column, with another column saying which distribution each one belongs to. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-12-answer
+#| echo: true
+#| fig-alt: "Bar chart of the probability of each class size, from 7 to 47, with side-by-side bars for the actual and observed distributions. The observed bars are shorter than the actual ones for sizes 7 to 22 and taller for sizes 27 to 47."
+classes |>
+  mutate(actual = count / sum(count),
+         observed = actual * size / sum(actual * size)) |>
+  pivot_longer(c(actual, observed), names_to = "distribution", values_to = "probability") |>
+  ggplot(aes(x = size, y = probability, fill = distribution)) +
+  geom_col(position = "dodge")
+```
+
+###
+
+Stacking the two columns into one, with a second column naming the distribution, turns 9 rows into 18 and gives **[ggplot2](https://ggplot2.tidyverse.org/)** a single variable to map to color. The observed bar is shorter than the actual one at every size up to 22 and taller at every size from 27 up.
+
+### Exercise 13
+
+Improve the bar chart. Capitalize the names of the distributions, put a tick at each class size, and show the probabilities as percentages. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption that gives the number of classes and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-13
+#| echo: false
+learnr2::question(
+  "Improve the bar chart. Capitalize the names of the distributions, put a tick at each class size, and show the probabilities as percentages. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption that gives the number of classes and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-13-answer
+#| echo: true
+#| fig-alt: "Bar chart of the percentage of classes of each size, from 7 to 47 students, with side-by-side bars for the actual distribution and the one observed by students. The average class has 24 students, but the average student is in a class of 29, because students see fewer small classes and more large ones."
+classes |>
+  mutate(actual = count / sum(count),
+         observed = actual * size / sum(actual * size)) |>
+  pivot_longer(c(actual, observed), names_to = "distribution", values_to = "probability") |>
+  mutate(distribution = str_to_title(distribution)) |>
+  ggplot(aes(x = size, y = probability, fill = distribution)) +
+  geom_col(position = "dodge") +
+  scale_x_continuous(breaks = seq(7, 47, by = 5)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(title = "Class Sizes, Actual and as Observed by Students",
+       subtitle = "The average class has 24 students, but the average student is in a class of 29",
+       x = "Class Size (students)",
+       y = "Probability",
+       fill = "Distribution",
+       caption = "65 classes at a hypothetical college\nSource: Think Stats, Chapter 3")
+```
+
+###
+
+There are two reasons for the discrepancy:
+
+- Students typically take 4 or 5 classes per semester, but professors often teach 1 or 2.
+- The number of students in a small class is small, and the number of students in a large class is large.
+
+The first effect is obvious, at least once it is pointed out, and the second, which this plot shows, is more subtle.
+
+### Exercise 14
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Analyze the class size paradox
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: pmfs-and-the-class-size-paradox-14
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Analyze the class size paradox In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+3c8a1f7 (HEAD -> main, origin/main) Analyze the class size paradox
+9b2e64d Initial commit
+```
+
+###
+
+The class size paradox is one example of what's called the "inspection paradox". Chapter 2 of Allen Downey's [*Probably Overthinking It*](https://github.com/AllenDowney/ProbablyOverthinkingIt) includes this and several other examples.
+
+## First babies and others
+
+In the previous chapter, the book plotted frequency tables of pregnancy lengths for first babies and others. But the sizes of the groups are not the same, so we can't compare the frequency tables directly. Because PMFs are normalized, we can compare them.
+
+### Exercise 1
+
+Download `nsfg_preg.csv` into your `data` directory from this URL:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-mass-functions/data/nsfg_preg.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-1
+#| echo: false
+learnr2::question(
+  "Download nsfg_preg.csv into your data directory from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-mass-functions/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+class_sizes.csv  nsfg_preg.csv
+```
+
+###
+
+`nsfg_preg.csv` is the file the Exploratory Data Analysis tutorial used: 13 variables for all 13,593 pregnancies in the pregnancy file of the 2002 National Survey of Family Growth (NSFG). This topic uses `prglngth`, the duration of each pregnancy in weeks, and `birthord`, a serial number for live births in which the code for a respondent's first child is 1.
+
+### Exercise 2
+
+Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-2
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-2-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+These are the raw codes, so `agepreg` is still in centiyears: the first mother was 33.16 years old, not 3,316. The birth weights still hold the special codes 97, 98, and 99, and one baby of 51 pounds.
+
+### Exercise 3
+
+Replace the line that prints `preg` with code that creates a tibble named `preg_clean` from `preg`, cleaned as in Chapter 1, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then print `preg_clean`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-3
+#| echo: false
+learnr2::question(
+  "Replace the line that prints preg with code that creates a tibble named preg_clean from preg, cleaned as in Chapter 1, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then print preg_clean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-3-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+preg_clean
+```
+
+###
+
+The first mother's age now reads 33.2 years, and `totalwgt_lb` is the last column, listed at the bottom of the printout among the variables that do not fit. The cleaning leaves `prglngth` alone: it is a recode, calculated from the weeks of gestation, or from the months of gestation when the weeks are unknown.
+
+### Exercise 4
+
+Delete the line that prints `preg_clean`, so that the chunk only reads and cleans the data. Start a new chunk that keeps only the live births (an `outcome` of 1), labels each one `"firsts"` if its `birthord` is 1 and `"others"` if not, in a column named `group`, and counts the babies in each group. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-4
+#| echo: false
+learnr2::question(
+  "Delete the line that prints preg_clean, so that the chunk only reads and cleans the data. Start a new chunk that keeps only the live births (an outcome of 1), labels each one \"firsts\" if its birthord is 1 and \"others\" if not, in a column named group, and counts the babies in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-4-answer
+#| echo: true
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group)
+```
+
+###
+
+There are 4,413 first babies and 4,735 others among the 9,148 live births. With 322 more babies in the second group, a count of the others at any week is likely to be bigger just because the group is bigger.
+
+### Exercise 5
+
+Replace the count in that chunk with one that counts the babies in each group with each `prglngth`, then adds a column, `prob`, that divides each count by the total for its own group. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-5
+#| echo: false
+learnr2::question(
+  "Replace the count in that chunk with one that counts the babies in each group with each prglngth, then adds a column, prob, that divides each count by the total for its own group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-5-answer
+#| echo: true
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group)
+```
+
+###
+
+The table holds two PMFs, one for each group, in 63 rows. Its first row is a first baby whose pregnancy lasted 0 weeks, a value that cannot be right for a live birth, with a probability of 1 in 4,413, or 0.000227.
+
+### Exercise 6
+
+Add a summary to that chunk that calculates, for each group, the sum of the probabilities and the mean pregnancy length computed from the PMF. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-6
+#| echo: false
+learnr2::question(
+  "Add a summary to that chunk that calculates, for each group, the sum of the probabilities and the mean pregnancy length computed from the PMF. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-6-answer
+#| echo: true
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  summarize(total = sum(prob),
+            mean_length = sum(prob * prglngth),
+            .by = group)
+```
+
+###
+
+Each group's probabilities add up to 1, so the two PMFs are on the same scale. The means, 38.6 and 38.5 weeks, differ by only 0.08 weeks, about 13 hours, so a difference between the groups, if there is one, must be in the shape of the distributions.
+
+### Exercise 7
+
+Replace the summary in that chunk with a bar chart of the two PMFs, with side-by-side bars of different colors for the two groups at each pregnancy length. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: first-babies-and-others-7
+#| echo: false
+learnr2::question(
+  "Replace the summary in that chunk with a bar chart of the two PMFs, with side-by-side bars of different colors for the two groups at each pregnancy length. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-7-answer
+#| echo: true
+#| fig-alt: "Bar chart of the probability of each pregnancy length in weeks, from 0 to 50, with side-by-side bars for first babies and others. Nearly all the probability is between 30 and 45 weeks, with one tall pair of bars, near 0.5, at 39 weeks."
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  ggplot(aes(x = prglngth, y = prob, fill = group)) +
+  geom_col(position = "dodge")
+```
+
+###
+
+The x-axis starts at 0 to make room for the first baby recorded at 0 weeks, and the few babies under 20 weeks show up only as slivers. Week 39 dwarfs everything else, with about half of each group.
+
+### Exercise 8
+
+Change the chart so that it shows only pregnancy lengths from 20 to 50 weeks. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: first-babies-and-others-8
+#| echo: false
+learnr2::question(
+  "Change the chart so that it shows only pregnancy lengths from 20 to 50 weeks. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-8-answer
+#| echo: true
+#| fig-alt: "Bar chart of the probability of each pregnancy length from 20 to 50 weeks, with side-by-side bars for first babies and others. At 39 weeks the bar for others is taller, and at 41 and 42 weeks the bars for first babies are taller."
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  filter(between(prglngth, 20, 50)) |>
+  ggplot(aes(x = prglngth, y = prob, fill = group)) +
+  geom_col(position = "dodge")
+```
+
+###
+
+By plotting the PMF instead of the frequency table, we can compare the two distributions without being misled by the difference in sizes of the samples. Based on this figure, first babies seem to be less likely than others to arrive on time (week 39) and more likely to be late (weeks 41 and 42).
+
+### Exercise 9
+
+In the NSFG data, the biggest differences in the distributions are near the mode. So it makes sense to zoom in on that part of the graph. Replace the plot in that chunk with a table of the probabilities for weeks 35 to 45, with one row for each week and one column for each group. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-9
+#| echo: false
+learnr2::question(
+  "In the NSFG data, the biggest differences in the distributions are near the mode. So it makes sense to zoom in on that part of the graph. Replace the plot in that chunk with a table of the probabilities for weeks 35 to 45, with one row for each week and one column for each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-9-answer
+#| echo: true
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  filter(between(prglngth, 35, 45)) |>
+  pivot_wider(id_cols = prglngth, names_from = group, values_from = prob)
+```
+
+###
+
+Spreading the two groups into their own columns puts the two probabilities for each week side by side in one row, ready to subtract. At week 39 they are 0.479 for first babies and 0.545 for others.
+
+### Exercise 10
+
+Add a column, `diff`, to that table: the probability for first babies minus the probability for others, multiplied by 100 to express the differences in percentage points. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: first-babies-and-others-10
+#| echo: false
+learnr2::question(
+  "Add a column, diff, to that table: the probability for first babies minus the probability for others, multiplied by 100 to express the differences in percentage points. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-10-answer
+#| echo: true
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  filter(between(prglngth, 35, 45)) |>
+  pivot_wider(id_cols = prglngth, names_from = group, values_from = prob) |>
+  mutate(diff = (firsts - others) * 100)
+```
+
+###
+
+The biggest difference is at week 39, where first babies are 6.56 percentage points less likely to arrive. At weeks 41 and 42 they are 3.36 and 2.05 points more likely.
+
+### Exercise 11
+
+Replace the table in that chunk with a bar chart of `diff` for each week. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: first-babies-and-others-11
+#| echo: false
+learnr2::question(
+  "Replace the table in that chunk with a bar chart of diff for each week. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-11-answer
+#| echo: true
+#| fig-alt: "Bar chart of the difference in probability between first babies and others, in percentage points, for each week from 35 to 45. The bar at week 39 drops to about -6.6, and the bars at weeks 41 and 42 rise to about 3.4 and 2."
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  filter(between(prglngth, 35, 45)) |>
+  pivot_wider(id_cols = prglngth, names_from = group, values_from = prob) |>
+  mutate(diff = (firsts - others) * 100) |>
+  ggplot(aes(x = prglngth, y = diff)) +
+  geom_col()
+```
+
+###
+
+This figure makes the pattern clearer: first babies are less likely to be born in week 39, and somewhat more likely to be born in weeks 41 and 42. Every other week differs by less than one percentage point.
+
+### Exercise 12
+
+Improve the bar chart. Put a tick at every week on the x-axis. Add a title, axis labels, a subtitle that states the main finding, and a caption that gives the number of babies in each group and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: first-babies-and-others-12
+#| echo: false
+learnr2::question(
+  "Improve the bar chart. Put a tick at every week on the x-axis. Add a title, axis labels, a subtitle that states the main finding, and a caption that gives the number of babies in each group and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: first-babies-and-others-12-answer
+#| echo: true
+#| fig-alt: "Bar chart of the difference, in percentage points, between the probability that a first baby and another baby is born in each week from 35 to 45. First babies are less likely to arrive in week 39 and more likely in weeks 41 and 42."
+preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "firsts", "others")) |>
+  count(group, prglngth) |>
+  mutate(prob = n / sum(n), .by = group) |>
+  filter(between(prglngth, 35, 45)) |>
+  pivot_wider(id_cols = prglngth, names_from = group, values_from = prob) |>
+  mutate(diff = (firsts - others) * 100) |>
+  ggplot(aes(x = prglngth, y = diff)) +
+  geom_col() +
+  scale_x_continuous(breaks = 35:45) +
+  theme_minimal() +
+  labs(title = "Pregnancy Lengths of First Babies Compared with Others",
+       subtitle = "First babies are less likely to arrive in week 39 and more likely in weeks 41 and 42",
+       x = "Pregnancy Length (weeks)",
+       y = "Difference (percentage points)",
+       caption = "4,413 first babies and 4,735 others, all live births\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+When we see a pattern like this in a sample, we can't be sure it also holds in the population -- and we don't know whether we would see it in another sample from the same population. The book revisits this question in Chapter 9, on hypothesis testing.
+
+###
+
+Frequency tables and PMFs are useful while you are exploring data and trying to identify patterns and relationships. Once you have an idea what is going on, a good next step is to design a visualization that makes the patterns you have identified as clear as possible.
+
+## Summary
+
+This tutorial covered [Chapter 3: Probability Mass Functions](https://allendowney.github.io/ThinkStats/chap03.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to turn a frequency table into a probability mass function (PMF), how to compute the mean, variance, and mode of a PMF, how the class size paradox makes a sample of students give a biased view of class sizes, and how PMFs let you compare groups of different sizes.
+
+For the class size paradox and several other examples of the inspection paradox, read Chapter 2 of Allen Downey's [*Probably Overthinking It*](https://github.com/AllenDowney/ProbablyOverthinkingIt). For the pregnancy-length variable and the rest of the pregnancy file, read the [NSFG Cycle 6 pregnancy codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NSFG/Cycle6Codebook-Pregnancy.pdf).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your two plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your two plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/probability-mass-functions/blob/main/analysis.qmd
+```
+
+###
+
+A set of probabilities are *normalized* if they add up to 1. A *probability mass function* (PMF) is a function that represents a distribution by mapping each quantity to its probability.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd. Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/probability-mass-functions/
+```
+
+###
+
+Something like the class size paradox appears if you survey children and ask how many children are in their family. Families with many children are more likely to appear in your sample, and families with no children have no chance to be in the sample at all.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "probability-mass-functions")
+```

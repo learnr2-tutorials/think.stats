@@ -1,5 +1,8 @@
 # think.stats (development version)
 
+* Added the tutorial for Chapter 3, *Probability Mass Functions*
+  (`probability-mass-functions`).
+
 * Added the tutorial for Chapter 2, *Distributions* (`distributions`).
 
 * Added the tutorial for Chapter 1, *Exploratory Data Analysis* (`exploratory-
