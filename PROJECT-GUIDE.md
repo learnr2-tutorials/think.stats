@@ -64,8 +64,8 @@ Each chapter's tutorial:
   13,593 rows of the 2002 pregnancy file and the 13 variables the book uses in any
   chapter, exactly as coded in the raw file: `agepreg` in centiyears, the special
   codes 97 to 99 and the one 51-pound baby kept. Its `data/README.txt` holds the R
-  code that builds it. A later tutorial that uses the pregnancy data copies both files
-  into its own `data/` and has students redo the cleaning, with the same names: `preg`
+  code that builds it. A later tutorial that uses the pregnancy data shares this
+  file (see *Data*) and has students redo the cleaning, with the same names: `preg`
   for the raw tibble, `preg_clean` for the cleaned one (`agepreg / 100`; birth-weight
   codes 51, 97, 98, and 99 and ounce codes 97 to 99 set to `NA` with
   `if_else(x %in% c(...), NA, x)`; `totalwgt_lb = birthwgt_lb + birthwgt_oz / 16`).
@@ -73,19 +73,19 @@ Each chapter's tutorial:
 - **The BRFSS extract.** `modeling-distributions/data/brfss.csv.gz` holds all 414,509
   respondents to the 2008 Behavioral Risk Factor Surveillance System, with the three
   variables the book uses in any chapter (`sex`, `htm3`, `wtkg2`), raw codes kept. Its
-  `data/README.txt` has the build code. Later tutorials copy it, with the same names:
+  `data/README.txt` has the build code. Later tutorials share it, with the same names:
   `brfss` for the raw tibble, `brfss_clean` for the cleaned one
   (`if_else(wtkg2 == 99999, NA, wtkg2 / 100)`, and the same for height's codes).
 - **The NLSY97 extract.** `relationships/data/nlsy97.csv` holds the five columns of the
   book's `nlsy97-extract.csv.gz` that Chapter 7 uses, with the survey's own column
   names (`R0000100`, …) and raw codes (-3 to -5, and SAT scores below 200). Students
-  rename and clean them, as the book does. A later tutorial copies the file and repeats
+  rename and clean them, as the book does. A later tutorial shares the file and repeats
   that work. The book redistributes its excerpt "with their permission"; ours is a
   subset of it.
 - **The penguins extract.** `estimation/data/penguins_raw.csv` is the book's own
   `penguins_raw.csv`, unchanged: 344 rows, the original column names (`` `Body Mass
   (g)` `` and so on) and the text `NA` for missing values. Chapters 9, 10, 11 and 14
-  use it too; each copies the file and its README. Students keep the raw names and
+  use it too, and share this copy. Students keep the raw names and
   meet backticks for them.
 - **Simulation.** Every simulating chunk begins `set.seed(1)` unless the prompt gives
   another seed, and the prompt says so. Repeated samples are kept long, one row per
@@ -124,8 +124,22 @@ Each chapter's tutorial:
   small CSV with the variables the chapter uses (under 1 MB, gzipped if that helps),
   keeps the raw codes the chapter teaches students to clean, saves it in `data/`,
   and records in `data/README.txt` the source file and the R code that built it.
-  Students download the CSV from the tutorial's `data/` on GitHub. A later tutorial
-  that uses the same survey reuses the same extract, copied into its own `data/`.
+  Students download the CSV from the tutorial's `data/` on GitHub.
+- **Shared data.** A file that several tutorials use ships once, in the `data/` of the
+  first tutorial that uses it, with its `data/README.txt`. A later tutorial ships no
+  copy and does not mention the file in its own README. Its download prompt gives the
+  first tutorial's URL, and its setup chunk, which students never see, copies the
+  file in at render:
+
+  ```r
+  dir.create("data", showWarnings = FALSE)
+  file.copy(system.file("tutorials", "exploratory-data-analysis", "data",
+                        "nsfg_preg.csv", package = "think.stats"), "data")
+  ```
+
+  Rendering works on a copy of the tutorial's folder, so the copy never reaches the
+  package, and answer chunks still read `data/nsfg_preg.csv`, as students do. The
+  tests check that the file exists where the `system.file()` call says.
 - **Random numbers.** Set a seed in every answer chunk that simulates or samples, and
   give the seed in the prompt, so that results can be compared.
 - **The book's exercises** are not ours (guide §7, *Not its exercises*).

@@ -1,5 +1,6 @@
 # think.stats (development version)
 
+* A data file that several tutorials use now ships once, in the first tutorial that uses it. Later tutorials download it from there and copy it in at render, so the NSFG pregnancy extract is no longer repeated in six tutorials.
 * Added the tutorial for Chapter 9, *Hypothesis Testing* (`hypothesis-
   testing`).
 

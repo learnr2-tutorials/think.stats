@@ -14,6 +14,9 @@ learnr2:
 ```{r}
 #| label: setup
 #| include: false
+dir.create("data", showWarnings = FALSE)
+file.copy(system.file("tutorials", "exploratory-data-analysis", "data",
+                      "nsfg_preg.csv", package = "think.stats"), "data")
 library(tidyverse)
 knitr::opts_chunk$set(out.width = "90%")
 
@@ -110,7 +113,7 @@ The exponential and normal distribution are *continuous*, which means the outcom
 Create a `data` directory at the top level of the `probability-density-functions` repo. Download `nsfg_preg.csv` into it from this URL:
 
 ```default
-https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/nsfg_preg.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv
 ```
 
 In the bash Terminal, run `ls data`. CP/CR.
@@ -119,7 +122,7 @@ In the bash Terminal, run `ls data`. CP/CR.
 #| label: introduction-3
 #| echo: false
 learnr2::question(
-  "Create a data directory at the top level of the probability-density-functions repo. Download nsfg_preg.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/probability-density-functions/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
+  "Create a data directory at the top level of the probability-density-functions repo. Download nsfg_preg.csv into it from this URL: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/exploratory-data-analysis/data/nsfg_preg.csv In the bash Terminal, run ls data. CP/CR.",
   type = "reflection",
   show_text = FALSE
 )

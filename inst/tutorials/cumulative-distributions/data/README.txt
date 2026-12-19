@@ -48,10 +48,3 @@ read_lines("Apr25_27thAn_set1.shtml") |>
                          as.integer(str_extract(pace, "\\d+$")))) |>
   select(place, div_tot, division, nettime, mph) |>
   write_csv("james_joyce_ramble.csv", na = "")
-
-nsfg_preg.csv   An exact copy of exploratory-data-analysis/data/nsfg_preg.csv:
-                13 variables for all 13,593 pregnancies in the pregnancy file
-                of the National Survey of Family Growth (NSFG), Cycle 6
-                (January 2002 to March 2003), with the raw codes uncleaned.
-                See exploratory-data-analysis/data/README.txt for its
-                variables and the R code that built it.

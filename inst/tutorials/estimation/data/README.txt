@@ -16,7 +16,8 @@ penguins_raw.csv
                 as Body Mass (g), Culmen Length (mm), and Flipper Length (mm).
                 Missing values are the text NA, which read_csv() reads as
                 missing. Chapters 9, 10, 11, and 14 of the book use the same
-                file, so later tutorials can copy it into their own data/.
+                file. Later tutorials share this copy rather than shipping
+                their own.
 
                 Citation: Horst AM, Hill AP, Gorman KB (2020). palmerpenguins:
                 Palmer Archipelago (Antarctica) penguin data. R package

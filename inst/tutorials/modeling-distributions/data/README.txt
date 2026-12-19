@@ -1,6 +1,6 @@
 modeling-distributions tutorial data
 
-All four files are built from copies of the raw data in the book's repo,
+All three files are built from copies of the raw data in the book's repo,
 AllenDowney/ThinkStats (branch v3), data/ directory. The build code is at the
 end of this file.
 
@@ -35,12 +35,6 @@ nhl_goals.csv   The time of every goal scored in regulation play (the first
                          team's three-letter abbreviation (202310100PIT)
                   time   seconds since the start of the game, 0 to 3600
 
-nsfg_preg.csv   A copy of exploratory-data-analysis/data/nsfg_preg.csv: 13
-                variables for all 13,593 pregnancies in the 2002 pregnancy
-                file of the National Survey of Family Growth, with the raw
-                codes. See that tutorial's data/README.txt for its source and
-                the code that built it.
-
 brfss.csv.gz    Three variables for all 414,509 respondents to the 2008
                 Behavioral Risk Factor Surveillance System (BRFSS) survey,
                 from the US Centers for Disease Control and Prevention. Read
@@ -48,8 +42,8 @@ brfss.csv.gz    Three variables for all 414,509 respondents to the 2008
                 CDBRFS08.ASC.gz, at the column positions the book's
                 read_brfss() uses. The values are the raw codes, exactly as
                 in the file. The variables are the ones the book uses from
-                this file in any chapter (5, 6, 7, 8, and 10), so later
-                tutorials can copy this same file into their own data/:
+                this file in any chapter (5, 6, 7, 8, and 10). Later
+                tutorials share this copy rather than shipping their own:
 
                   sex     1 = male, 2 = female
                   htm3    height in centimeters (999 = missing)
@@ -86,8 +80,6 @@ map(names(nhl), \(key) tibble(game = key, time = nhl[[key]][["values"]]$read()))
   list_rbind() |>
   write_csv("nhl_goals.csv")
 nhl$close_all()
-
-file.copy("../../exploratory-data-analysis/data/nsfg_preg.csv", "nsfg_preg.csv")
 
 read_fwf("CDBRFS08.ASC.gz",
          fwf_cols(sex = c(143, 143), htm3 = c(1251, 1253), wtkg2 = c(1254, 1258)),

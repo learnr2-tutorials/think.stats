@@ -17,6 +17,23 @@ tutorial_lines <- function(name) {
   readLines(qmd, warn = FALSE)
 }
 
+# A tutorial that uses a file shipped by an earlier tutorial copies it into
+# data/ in its setup chunk:
+#   file.copy(system.file("tutorials", "<home>", "data", "<file>",
+#                         package = "think.stats"), "data")
+# Rendering works on a copy of the tutorial's folder, so the copy never
+# reaches the package.
+shared_files <- function(lines) {
+  text <- paste(lines, collapse = " ")
+  m <- regmatches(text, gregexpr(
+    'system\\.file\\(\\s*"tutorials",\\s*"[^"]+",\\s*"data",\\s*"[^"]+"', text
+  ))[[1]]
+  data.frame(
+    home = sub('.*"tutorials",\\s*"([^"]+)".*', "\\1", m),
+    file = sub('.*"data",\\s*"([^"]+)"$', "\\1", m)
+  )
+}
+
 test_that("every tutorial directory holds a .qmd", {
   tutorials <- learnr2::available_tutorials(package = "think.stats")
   skip_if(nrow(tutorials) == 0, "No tutorials yet")
@@ -110,7 +127,16 @@ test_that("tutorial data files exist, are used, and are documented", {
     refs <- setdiff(refs, "data/README.txt")
     files <- setdiff(list.files(file.path(dir, "data")), "README.txt")
 
-    for (ref in refs) {
+    # A file the tutorial's own code writes at render (a hidden chunk that
+    # makes a file the student saves in an earlier exercise) is not shipped.
+    written <- vapply(refs, function(ref) {
+      any(grepl(paste0("(write_[a-z_]+|ggsave|saveRDS)\\(.*\"",
+                       gsub(".", "\\.", ref, fixed = TRUE), "\""), lines))
+    }, logical(1))
+    # A file several tutorials use ships once, in the first tutorial that uses
+    # it; later ones copy it in at render (see shared_files() above).
+    shared <- refs %in% paste0("data/", shared_files(lines)$file)
+    for (ref in refs[!written & !shared]) {
       expect_true(file.exists(file.path(dir, ref)), label = paste(name, ref))
     }
     for (file in files) {
@@ -124,10 +150,10 @@ test_that("tutorial data files exist, are used, and are documented", {
   }
 })
 
-# A file students download is served from the tutorial's own data/ directory
-# on GitHub, the copy its answer chunks read, so the URL must name that
-# tutorial and a file that is there.
-test_that("every download URL points at a file in its tutorial's data/", {
+# A file students download is served from a tutorial's data/ directory on
+# GitHub: its own, or, for a shared file, the first tutorial that uses it.
+# The URL must name a tutorial and a file that is there.
+test_that("every download URL points at a file in a tutorial's data/", {
   skip_if(length(tutorial_names()) == 0, "No tutorials yet")
   prefix <- "https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/"
   pattern <- paste0("https://[^ )`\"]*",
@@ -138,8 +164,9 @@ test_that("every download URL points at a file in its tutorial's data/", {
     lines <- tutorial_lines(name)
     urls <- unique(unlist(regmatches(lines, gregexpr(pattern, lines))))
     for (url in urls) {
-      expect_true(startsWith(url, paste0(prefix, name, "/data/")), label = url)
-      file <- system.file("tutorials", name, "data", basename(url),
+      expect_true(startsWith(url, prefix), label = url)
+      home <- sub("/.*", "", substring(url, nchar(prefix) + 1))
+      file <- system.file("tutorials", home, "data", basename(url),
                           package = "think.stats")
       expect_true(nzchar(file), label = paste(url, "exists"))
     }
@@ -184,5 +211,19 @@ test_that("answer chunks set no hidden figure size", {
     lines <- tutorial_lines(name)
     expect_false(any(grepl("^#\\| fig-(width|height):", lines)),
                  label = paste(name, "sets a hidden figure size"))
+  }
+})
+
+test_that("a shared data file exists in the tutorial that ships it", {
+  skip_if(length(tutorial_names()) == 0, "No tutorials yet")
+
+  for (name in tutorial_names()) {
+    shared <- shared_files(tutorial_lines(name))
+    for (i in seq_len(nrow(shared))) {
+      file <- system.file("tutorials", shared$home[i], "data", shared$file[i],
+                          package = "think.stats")
+      expect_true(nzchar(file),
+                  label = paste(name, "copies", shared$home[i], shared$file[i]))
+    }
   }
 })

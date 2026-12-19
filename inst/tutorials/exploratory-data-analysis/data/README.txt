@@ -12,8 +12,8 @@ The values are the raw codes, exactly as in the file, including the special
 codes the chapter teaches students to clean: 97, 98, and 99 (and one value of
 51) in birthwgt_lb, 97, 98, and 99 in birthwgt_oz, and agepreg in centiyears.
 A blank cell is a blank field in the raw file. The variables are the ones the
-book uses from this file in Chapters 1 to 14, so later tutorials can copy this
-same file into their own data/:
+book uses from this file in Chapters 1 to 14. Later tutorials share this copy
+rather than shipping their own:
 
   caseid       respondent ID
   pregordr     pregnancy order (1 = the respondent's first pregnancy)
