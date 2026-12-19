@@ -18,6 +18,5 @@
 ^CLAUDE\.md$
 ^PROJECT-GUIDE\.md$
 ^.claude$
-^inst/tutorials/.*/data/README\.txt$
 ^tools$
 ^data-raw$
