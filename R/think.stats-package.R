@@ -19,6 +19,7 @@
 #'   \item \strong{Probability Density Functions} (probability-density-functions): Chapter 6 --- probability density, area under a PDF, the exponential PDF, kernel density estimation, the distribution framework
 #'   \item \strong{Relationships Between Variables} (relationships): Chapter 7 --- scatter plots, overplotting and jittering, decile plots, standard scores, Pearson correlation, correlation matrices, rank (Spearman) correlation, correlation and causation
 #'   \item \strong{Estimation} (estimation): Chapter 8 --- estimators, consistency, bias, mean squared error, robustness, biased and unbiased variance, sampling distributions, parametric resampling, standard error, confidence intervals, sources of error
+#'   \item \strong{Hypothesis Testing} (hypothesis-testing): Chapter 9 --- test statistics, null hypotheses, permutation, p-values, statistical significance, the chi-squared statistic
 #' }
 #'
 #' @section Running Tutorials:

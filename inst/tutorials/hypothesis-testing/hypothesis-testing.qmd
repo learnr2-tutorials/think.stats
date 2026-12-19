@@ -1,0 +1,1139 @@
+---
+title: "Hypothesis Testing"
+subtitle: "Simulating a null hypothesis, shuffling first babies and others, and finding that a p-value depends on the test statistic."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 9
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 9: Hypothesis Testing](https://allendowney.github.io/ThinkStats/chap09.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to test whether an observed effect could be due to chance, by choosing a test statistic, simulating a null hypothesis, and computing a p-value. The examples are a spinning coin, the pregnancy lengths of first babies and others, the correlation between mothers' ages and their babies' weights, and a die that may be crooked.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `hypothesis-testing`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Hypothesis Testing"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named hypothesis-testing. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Hypothesis Testing\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+Differences between groups, correlations between variables, and slopes of regression lines are called *observed effects* because they appear in a sample, as contrasted with actual effects in the population, which we usually can't observe directly. When we see an apparent effect, we should consider whether it is likely to be present in the larger population or whether it might appear in the sample by chance.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+```
+
+###
+
+There are several ways to formulate the question of whether an effect is due to chance, including Fisher null hypothesis testing, Neyman-Pearson decision theory, and Bayesian hypothesis testing. The chapter presents a mixture of these approaches that is often used in practice.
+
+### Exercise 3
+
+Create a `data` directory at the top level of the `hypothesis-testing` repo. Download these two files into it:
+
+```default
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/hypothesis-testing/data/nsfg_preg.csv
+https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/hypothesis-testing/data/dice.csv
+```
+
+In the bash Terminal, run `ls data`. CP/CR.
+
+```{r}
+#| label: introduction-3
+#| echo: false
+learnr2::question(
+  "Create a data directory at the top level of the hypothesis-testing repo. Download these two files into it: https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/hypothesis-testing/data/nsfg_preg.csv https://github.com/learnr2-tutorials/think.stats/raw/refs/heads/main/inst/tutorials/hypothesis-testing/data/dice.csv In the bash Terminal, run ls data. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+dice.csv  nsfg_preg.csv
+```
+
+###
+
+`nsfg_preg.csv` is the same pregnancy file you cleaned in the Exploratory Data Analysis tutorial. `dice.csv` holds the six counts from the chapter's last example: 60 rolls of a die that may be crooked.
+
+## Flipping coins and first babies
+
+We'll start with a simple example, based on an example in David MacKay's book, *Information Theory, Inference, and Learning Algorithms*. When Euro coins were introduced in 2002, a curious coin enthusiast spun a Belgian one-Euro coin on edge 250 times and noted that it landed with the heads side up 140 times and tails side up 110 times.
+
+### Exercise 1
+
+If the coin is perfectly balanced, we expect only 125 heads, so this data suggests the coin is biased.
+
+Add a chunk that makes a tibble with the observed number of heads, 140, the number of heads expected from 250 spins of a fair coin, and the absolute difference between them. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that makes a tibble with the observed number of heads, 140, the number of heads expected from 250 spins of a fair coin, and the absolute difference between them. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-1-answer
+#| echo: true
+tibble(heads = 140, expected = 250 * 0.5) |>
+  mutate(deviation = abs(heads - expected))
+```
+
+###
+
+On the other hand, we don't expect to get exactly 125 heads every time, so it's possible that the coin is actually fair, and the apparent deviation from the expected value is due to chance. To see whether that's plausible, we can perform a hypothesis test.
+
+### Exercise 2
+
+If the coin is actually fair, we can simulate the coin-spinning experiment by generating a sequence of random strings -- either `"H"` or `"T"` with equal probability -- and counting the number of times `"H"` appears.
+
+Replace the code in that chunk so that it sets the random seed to 1, simulates 250 spins of a fair coin that way, and counts the heads. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1, simulates 250 spins of a fair coin that way, and counts the heads. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-2-answer
+#| echo: true
+set.seed(1)
+
+sum(sample(c("H", "T"), 250, replace = TRUE) == "H")
+```
+
+###
+
+With seed 1, the simulated fair coin landed heads exactly 125 times, a deviation of 0. Each seed gives the outcome of another simulated experiment, and your count may differ from ours if your code draws its random numbers in a different way.
+
+### Exercise 3
+
+Replace the code in that chunk so that it sets the random seed to 1 and simulates the experiment 10,001 times, with one row per spin and a `sample` column that numbers the experiments. Then make a tibble with the number of heads in each experiment and its absolute deviation from 125. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and simulates the experiment 10,001 times, with one row per spin and a sample column that numbers the experiments. Then make a tibble with the number of heads in each experiment and its absolute deviation from 125. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-3-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:10001, each = 250)) |>
+  mutate(spin = sample(c("H", "T"), n(), replace = TRUE)) |>
+  summarize(heads = sum(spin == "H"), .by = sample) |>
+  mutate(deviation = abs(heads - 125))
+```
+
+###
+
+The result is a sample from the distribution of deviations under the assumption that the coin is fair. That assumption is a *null hypothesis*, which is a model based on the assumption that the observed effect is due to chance.
+
+### Exercise 4
+
+Replace the code in that chunk with a bar chart of the number of simulated experiments with each deviation. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: flipping-coins-and-first-babies-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a bar chart of the number of simulated experiments with each deviation. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-4-answer
+#| echo: true
+#| fig-alt: "Bar chart of the count of each deviation, from 0 to about 32. The bars for deviations of 1 to 5 are the tallest, each above 900, and the bars shrink to almost nothing beyond 20."
+set.seed(1)
+
+tibble(sample = rep(1:10001, each = 250)) |>
+  mutate(spin = sample(c("H", "T"), n(), replace = TRUE)) |>
+  summarize(heads = sum(spin == "H"), .by = sample) |>
+  mutate(deviation = abs(heads - 125)) |>
+  ggplot(aes(x = deviation)) +
+  geom_bar()
+```
+
+###
+
+Values near 0 are the most common, and values greater than 10 are less common. Remembering that the deviation in the observed data is 15, we see that deviations of that magnitude are rare, but not impossible.
+
+### Exercise 5
+
+The absolute deviation is a *test statistic*: a statistic used in a hypothesis test to quantify the size of an observed effect. A *p-value* is the probability of seeing an effect as big as or bigger than the observed effect, if the null hypothesis is true.
+
+Replace the bar chart with code that calculates the proportion of the simulated deviations that are 15 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-5
+#| echo: false
+learnr2::question(
+  "Replace the bar chart with code that calculates the proportion of the simulated deviations that are 15 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-5-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:10001, each = 250)) |>
+  mutate(spin = sample(c("H", "T"), n(), replace = TRUE)) |>
+  summarize(heads = sum(spin == "H"), .by = sample) |>
+  mutate(deviation = abs(heads - 125)) |>
+  summarize(p_value = mean(deviation >= 15))
+```
+
+###
+
+So, if the coin is fair, we expect a deviation as big as the one we saw about 6.7% of the time, just by chance. When a p-value falls somewhere in the middle, as in this example, we can say that the effect is unlikely to happen by chance, but we can't rule out the possibility.
+
+### Exercise 6
+
+In the NSFG data, we saw that the average pregnancy length for first babies is slightly longer than for other babies. Now let's see if that difference could be due to chance.
+
+Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-6-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg
+```
+
+###
+
+`prglngth` is the length of each pregnancy in weeks, and `birthord` is 1 for a respondent's first live birth. The mothers' ages in `agepreg` are still in centiyears, and the birth weights still hold their special codes.
+
+### Exercise 7
+
+Replace the line that prints `preg` with code that creates a tibble named `preg_clean` from `preg`, in which:
+
+- `agepreg` is in years,
+- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
+- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
+- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
+
+Then create a tibble named `live` that keeps only the live births in `preg_clean` and adds a column, `group`, that is `"First"` for first babies and `"Other"` for the rest. Count the live births in each group. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-7
+#| echo: false
+learnr2::question(
+  "Replace the line that prints preg with code that creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then create a tibble named live that keeps only the live births in preg_clean and adds a column, group, that is \"First\" for first babies and \"Other\" for the rest. Count the live births in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-7-answer
+#| echo: true
+preg <- read_csv("data/nsfg_preg.csv", show_col_types = FALSE)
+
+preg_clean <- preg |>
+  mutate(agepreg = agepreg / 100,
+         birthwgt_lb = if_else(birthwgt_lb %in% c(51, 97, 98, 99), NA, birthwgt_lb),
+         birthwgt_oz = if_else(birthwgt_oz %in% c(97, 98, 99), NA, birthwgt_oz),
+         totalwgt_lb = birthwgt_lb + birthwgt_oz / 16)
+
+live <- preg_clean |>
+  filter(outcome == 1) |>
+  mutate(group = if_else(birthord == 1, "First", "Other"))
+
+live |>
+  count(group)
+```
+
+###
+
+The 4,413 first babies and 4,735 others add up to all 9,148 live births. The question is whether the small difference between their mean pregnancy lengths is real or due to chance.
+
+### Exercise 8
+
+Delete the lines that count the groups, so that the chunk only creates `preg_clean` and `live`. Start a new chunk that calculates the absolute difference between the average `prglngth` of first babies and the average `prglngth` of the others. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-8
+#| echo: false
+learnr2::question(
+  "Delete the lines that count the groups, so that the chunk only creates preg_clean and live. Start a new chunk that calculates the absolute difference between the average prglngth of first babies and the average prglngth of the others. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-8-answer
+#| echo: true
+live |>
+  summarize(diff = abs(mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"])))
+```
+
+###
+
+Between first babies and others, the observed difference in pregnancy length is 0.078 weeks. The null hypothesis is that pregnancy lengths are actually the same for both groups, and the apparent difference is due to chance.
+
+### Exercise 9
+
+If pregnancy lengths are the same for both groups, we can combine the two groups into a single pool. To simulate the experiment, we can shuffle the `group` labels, so that a random 4,413 of the live births are labeled first babies.
+
+Replace the code in that chunk so that it sets the random seed to 1, shuffles the `group` column of `live`, and calculates the absolute difference in mean `prglngth` between the shuffled groups. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1, shuffles the group column of live, and calculates the absolute difference in mean prglngth between the shuffled groups. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-9-answer
+#| echo: true
+set.seed(1)
+
+live |>
+  mutate(group = sample(group)) |>
+  summarize(diff = abs(mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"])))
+```
+
+###
+
+This one shuffle gave a difference of 0.0783 weeks, slightly bigger than the observed 0.0780, from groups that differ only by chance. Modeling the null hypothesis this way is called *permutation*, which is another word for shuffling.
+
+### Exercise 10
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 copies of the `prglngth` and `group` columns of `live`, stacked, with a `sample` column that numbers the copies. Shuffle `group` within each copy, calculate the absolute difference in mean `prglngth` for each copy, and then calculate the proportion of the 1,001 differences that are 0.078 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 copies of the prglngth and group columns of live, stacked, with a sample column that numbers the copies. Shuffle group within each copy, calculate the absolute difference in mean prglngth for each copy, and then calculate the proportion of the 1,001 differences that are 0.078 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-10-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(prglngth, group)) |>
+  mutate(group = sample(group), .by = sample) |>
+  summarize(diff = abs(mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"])),
+            .by = sample) |>
+  summarize(p_value = mean(diff >= 0.078))
+```
+
+###
+
+In this example, the p-value is about 16%, which means it is plausible that a difference as big as 0.078 weeks could happen by chance. Based on this result, we can't be sure that pregnancy lengths are generally longer for first babies -- it's possible that the difference in this dataset is due to chance.
+
+### Exercise 11
+
+Replace the proportion with a density plot of the 1,001 simulated differences, with a dashed vertical line at the observed difference, 0.078. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: flipping-coins-and-first-babies-11
+#| echo: false
+learnr2::question(
+  "Replace the proportion with a density plot of the 1,001 simulated differences, with a dashed vertical line at the observed difference, 0.078. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-11-answer
+#| echo: true
+#| fig-alt: "Density plot of the simulated differences, from 0 to about 0.16, with a dashed vertical line at 0.078. The curve peaks near 0.015 and falls slowly, and a visible part of it lies to the right of the line."
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(prglngth, group)) |>
+  mutate(group = sample(group), .by = sample) |>
+  summarize(diff = abs(mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"])),
+            .by = sample) |>
+  ggplot(aes(x = diff)) +
+  geom_density() +
+  geom_vline(xintercept = 0.078, linetype = "dashed")
+```
+
+###
+
+Most of the simulated differences are smaller than 0.078 weeks, but a visible part of the curve lies to the right of the dashed line. The area under the curve to the right of the line is the p-value, the 16% you just calculated.
+
+### Exercise 12
+
+Improve the plot. In place of the dashed line, shade the area under the curve to the right of 0.078, which shows the cases where the difference in means under the null hypothesis exceeds the observed difference. Drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that states the p-value, and a caption giving the number of shuffles, the size of each group, and the source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: flipping-coins-and-first-babies-12
+#| echo: false
+learnr2::question(
+  "Improve the plot. In place of the dashed line, shade the area under the curve to the right of 0.078, which shows the cases where the difference in means under the null hypothesis exceeds the observed difference. Drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that states the p-value, and a caption giving the number of shuffles, the size of each group, and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: flipping-coins-and-first-babies-12-answer
+#| echo: true
+#| fig-alt: "Density plot of the absolute difference in mean pregnancy length, in weeks, between shuffled groups of 4,413 first babies and 4,735 others, with the area to the right of 0.078 weeks shaded. A difference as big as the observed 0.078 weeks happens 16% of the time by chance."
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(prglngth, group)) |>
+  mutate(group = sample(group), .by = sample) |>
+  summarize(diff = abs(mean(prglngth[group == "First"]) - mean(prglngth[group == "Other"])),
+            .by = sample) |>
+  ggplot(aes(x = diff)) +
+  geom_density() +
+  geom_area(aes(y = after_stat(density * (x >= 0.078))), stat = "density", alpha = 0.4) +
+  theme_minimal() +
+  theme(axis.text.y = element_blank()) +
+  labs(title = "Differences in Mean Pregnancy Length Under the Null Hypothesis",
+       subtitle = "A difference as big as the observed 0.078 weeks happens\n16% of the time by chance",
+       x = "Absolute Difference in Means (weeks)",
+       y = NULL,
+       caption = "1,001 shuffles of 4,413 first babies and 4,735 others\nSource: National Survey of Family Growth, 2002-2003")
+```
+
+###
+
+The area of the shaded region, 16% of the area under the curve, is the p-value. This computational approach to hypothesis testing makes it easy to combine these elements to test different statistics.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Test the difference in mean pregnancy length
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: flipping-coins-and-first-babies-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Test the difference in mean pregnancy length In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+3f8a1c2 (HEAD -> main, origin/main) Test the difference in mean pregnancy length
+b91e7d4 Initial commit
+```
+
+###
+
+We've seen the same elements in both examples of hypothesis testing: a test statistic, a null hypothesis, and a model of the null hypothesis. For first babies, the test statistic is the absolute difference in the means, and the model is permutation.
+
+## Other test statistics
+
+We might wonder whether there is a difference in variability of pregnancy lengths between first babies and others. To test that hypothesis, we can use as a test statistic the absolute difference between the standard deviations of the two groups.
+
+### Exercise 1
+
+Start a new chunk that calculates the standard deviation of `prglngth` for first babies, the standard deviation for the others, and the absolute difference between them. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that calculates the standard deviation of prglngth for first babies, the standard deviation for the others, and the absolute difference between them. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-1-answer
+#| echo: true
+live |>
+  summarize(sd_first = sd(prglngth[group == "First"]),
+            sd_other = sd(prglngth[group == "Other"]),
+            diff = abs(sd_first - sd_other))
+```
+
+###
+
+In the NSFG dataset, the difference in standard deviations is about 0.18 weeks, between 2.79 for first babies and 2.62 for others. To see whether this difference might be due to chance, we can use permutation again.
+
+### Exercise 2
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes the same 1,001 stacked copies of `prglngth` and `group`, numbered by `sample`. Shuffle `group` within each copy, calculate the absolute difference in standard deviations for each copy, and then calculate the proportion of the 1,001 differences that are 0.176 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and makes the same 1,001 stacked copies of prglngth and group, numbered by sample. Shuffle group within each copy, calculate the absolute difference in standard deviations for each copy, and then calculate the proportion of the 1,001 differences that are 0.176 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-2-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> select(prglngth, group)) |>
+  mutate(group = sample(group), .by = sample) |>
+  summarize(diff = abs(sd(prglngth[group == "First"]) - sd(prglngth[group == "Other"])),
+            .by = sample) |>
+  summarize(p_value = mean(diff >= 0.176))
+```
+
+###
+
+The p-value is about 0.16, so it is plausible that we could see a difference this big even if the two groups are the same. With the same seed, these are the same 1,001 shuffles as for the means, scored with a different test statistic.
+
+### Exercise 3
+
+We can use the same framework to test correlations. For example, in the NSFG data set, there is a correlation between birth weight and mother's age -- older mothers have heavier babies, on average.
+
+Replace the code in that chunk so that it calculates, for the live births whose `agepreg` and `totalwgt_lb` are both known, their number and the absolute value of the correlation between those two variables. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates, for the live births whose agepreg and totalwgt_lb are both known, their number and the absolute value of the correlation between those two variables. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-3-answer
+#| echo: true
+live |>
+  drop_na(agepreg, totalwgt_lb) |>
+  summarize(n = n(), corr = abs(cor(agepreg, totalwgt_lb)))
+```
+
+###
+
+In the NSFG dataset, the correlation is about 0.07, across 9,038 live births. The null hypothesis is that there is no correlation between mother's age and birth weight.
+
+### Exercise 4
+
+By shuffling the observed values, we can simulate a world where the distributions of age and birth weight are the same, but where the variables are unrelated.
+
+Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 stacked copies of those births' `agepreg` and `totalwgt_lb`, numbered by `sample`. Shuffle `agepreg` within each copy and calculate the absolute value of the correlation for each copy. Then calculate the largest of the 1,001 correlations and the proportion that are 0.0688 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and makes 1,001 stacked copies of those births' agepreg and totalwgt_lb, numbered by sample. Shuffle agepreg within each copy and calculate the absolute value of the correlation for each copy. Then calculate the largest of the 1,001 correlations and the proportion that are 0.0688 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-4-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> drop_na(agepreg, totalwgt_lb) |> select(agepreg, totalwgt_lb)) |>
+  mutate(agepreg = sample(agepreg), .by = sample) |>
+  summarize(corr = abs(cor(agepreg, totalwgt_lb)), .by = sample) |>
+  summarize(max = max(corr), p_value = mean(corr >= 0.0688))
+```
+
+###
+
+The largest simulated correlation is 0.0358, about half the observed 0.0688, so the p-value is 0. Based on this calculation, we can conclude that the p-value is probably less than 1 per 1000, but it is not actually zero.
+
+### Exercise 5
+
+Replace the summary with a density plot of the 1,001 simulated correlations, with a dashed vertical line at the observed correlation, 0.0688. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: other-test-statistics-5
+#| echo: false
+learnr2::question(
+  "Replace the summary with a density plot of the 1,001 simulated correlations, with a dashed vertical line at the observed correlation, 0.0688. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-5-answer
+#| echo: true
+#| fig-alt: "Density plot of the simulated correlations, from 0 to about 0.04, with a dashed vertical line near 0.07. The curve falls to zero well before it reaches the line, leaving no visible area beyond it."
+set.seed(1)
+
+tibble(sample = 1:1001) |>
+  cross_join(live |> drop_na(agepreg, totalwgt_lb) |> select(agepreg, totalwgt_lb)) |>
+  mutate(agepreg = sample(agepreg), .by = sample) |>
+  summarize(corr = abs(cor(agepreg, totalwgt_lb)), .by = sample) |>
+  ggplot(aes(x = corr)) +
+  geom_density() +
+  geom_vline(xintercept = 0.0688, linetype = "dashed")
+```
+
+###
+
+When the p-value is small, traditionally less than 0.05, we can say that the result is *statistically significant*. But this use of "significant" is misleading, and the correlation between mother's age and birth weight is a good example -- it is statistically significant, but so small that it is not important.
+
+### Exercise 6
+
+Suppose you run a casino and you suspect that a customer is using a crooked die -- that is, one that has been modified to make one of the faces more likely than the others. You apprehend the alleged cheater and confiscate the die, but now you have to prove that it is crooked. You roll the die 60 times and record the frequency of each outcome from 1 to 6.
+
+Start a new chunk that reads `data/dice.csv` into a tibble named `dice`, keeping the message about column types out of the rendered page, and prints `dice`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that reads data/dice.csv into a tibble named dice, keeping the message about column types out of the rendered page, and prints dice. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-6-answer
+#| echo: true
+dice <- read_csv("data/dice.csv", show_col_types = FALSE)
+
+dice
+```
+
+###
+
+On average you expect each value to appear 10 times. In this dataset, the value 3 appears more often than expected, and the value 4 appears less often.
+
+### Exercise 7
+
+Replace the line that prints `dice` with code that calculates the *total absolute deviation*. The expected frequency of each outcome is a sixth of the 60 rolls, and the statistic is the sum of the absolute differences between the observed and expected frequencies. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-7
+#| echo: false
+learnr2::question(
+  "Replace the line that prints dice with code that calculates the total absolute deviation. The expected frequency of each outcome is a sixth of the 60 rolls, and the statistic is the sum of the absolute differences between the observed and expected frequencies. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-7-answer
+#| echo: true
+dice <- read_csv("data/dice.csv", show_col_types = FALSE)
+
+dice |>
+  mutate(expected = sum(freq) / 6) |>
+  summarize(total_abs_dev = sum(abs(freq - expected)))
+```
+
+###
+
+In the observed dataset, this test statistic is 20. The 3s alone, 9 more than expected, contribute almost half of it.
+
+### Exercise 8
+
+Delete the lines that calculate the total, so that the chunk only reads `dice`. Start a new chunk that sets the random seed to 1 and simulates 60 rolls of a fair die 1,001 times, with one row per roll and a `sample` column that numbers the simulations. Calculate the total absolute deviation of each simulation, and count the simulations with each total. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-8
+#| echo: false
+learnr2::question(
+  "Delete the lines that calculate the total, so that the chunk only reads dice. Start a new chunk that sets the random seed to 1 and simulates 60 rolls of a fair die 1,001 times, with one row per roll and a sample column that numbers the simulations. Calculate the total absolute deviation of each simulation, and count the simulations with each total. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-8-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 60)) |>
+  mutate(roll = sample(1:6, n(), replace = TRUE)) |>
+  summarize(total_abs_dev = sum(abs(tabulate(roll, nbins = 6) - 10)), .by = sample) |>
+  count(total_abs_dev)
+```
+
+###
+
+Notice that the total is always even, because every time an outcome appears more often than expected, another outcome has to appear less often. Totals of 20 or more came up 64 + 38 + 12 + 11 + 1 = 126 times.
+
+### Exercise 9
+
+Replace the count with the proportion of the simulated totals that are 20 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-9
+#| echo: false
+learnr2::question(
+  "Replace the count with the proportion of the simulated totals that are 20 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-9-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 60)) |>
+  mutate(roll = sample(1:6, n(), replace = TRUE)) |>
+  summarize(total_abs_dev = sum(abs(tabulate(roll, nbins = 6) - 10)), .by = sample) |>
+  summarize(p_value = mean(total_abs_dev >= 20))
+```
+
+###
+
+A total deviation of 20 is not unusual -- the p-value is about 13%, which means that we can't be sure the die is crooked. But the test statistic we chose was not the only option.
+
+### Exercise 10
+
+For a problem like this, it would be more conventional to use the *chi-squared statistic*: square the difference between each observed frequency and its expected frequency, divide by the expected frequency, and add them up.
+
+Replace the code in that chunk so that it calculates the chi-squared statistic of the observed rolls in `dice`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates the chi-squared statistic of the observed rolls in dice. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-10-answer
+#| echo: true
+dice |>
+  mutate(expected = sum(freq) / 6) |>
+  summarize(chi_squared = sum((freq - expected)^2 / expected))
+```
+
+###
+
+Squaring the deviations (rather than taking absolute values) gives more weight to large deviations, so the 9 extra 3s contribute 8.1 of the total of 11.6. Dividing through by the expected frequencies standardizes the deviations -- although in this case it has no effect on the results because the expected frequencies are all equal.
+
+### Exercise 11
+
+Replace the code in that chunk so that it sets the random seed to 1 and simulates 60 rolls of a fair die 1,001 times, with one row per roll and a `sample` column that numbers the simulations. Calculate the chi-squared statistic of each simulation, and then the proportion of the 1,001 statistics that are 11.6 or more. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: other-test-statistics-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the random seed to 1 and simulates 60 rolls of a fair die 1,001 times, with one row per roll and a sample column that numbers the simulations. Calculate the chi-squared statistic of each simulation, and then the proportion of the 1,001 statistics that are 11.6 or more. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-11-answer
+#| echo: true
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 60)) |>
+  mutate(roll = sample(1:6, n(), replace = TRUE)) |>
+  summarize(chi_squared = sum((tabulate(roll, nbins = 6) - 10)^2 / 10), .by = sample) |>
+  summarize(p_value = mean(chi_squared >= 11.6))
+```
+
+###
+
+The p-value using the chi-squared statistic is about 0.04, substantially smaller than what we got using total deviation, 0.13. If we take the 5% threshold seriously, we would consider this effect statistically significant.
+
+### Exercise 12
+
+Replace the proportion with a density plot of the 1,001 simulated chi-squared statistics, with a dashed vertical line at the observed statistic, 11.6. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: other-test-statistics-12
+#| echo: false
+learnr2::question(
+  "Replace the proportion with a density plot of the 1,001 simulated chi-squared statistics, with a dashed vertical line at the observed statistic, 11.6. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-12-answer
+#| echo: true
+#| fig-alt: "Density plot of the simulated chi-squared statistics, from 0 to 20, with a dashed vertical line at 11.6. The curve peaks near 4 and has a long right tail, and the line falls far out in that tail."
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 60)) |>
+  mutate(roll = sample(1:6, n(), replace = TRUE)) |>
+  summarize(chi_squared = sum((tabulate(roll, nbins = 6) - 10)^2 / 10), .by = sample) |>
+  ggplot(aes(x = chi_squared)) +
+  geom_density() +
+  geom_vline(xintercept = 11.6, linetype = "dashed")
+```
+
+###
+
+With seed 1, these are the same 1,001 sets of simulated rolls whose total deviations you counted, scored a different way. The observed 11.6 sits far out in the long right tail of their distribution.
+
+### Exercise 13
+
+Improve the plot. In place of the dashed line, shade the area under the curve to the right of 11.6. Drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that states the p-value, and a caption giving the number of simulations and the source, *Think Stats*, Chapter 9. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: other-test-statistics-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. In place of the dashed line, shade the area under the curve to the right of 11.6. Drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that states the p-value, and a caption giving the number of simulations and the source, Think Stats, Chapter 9. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: other-test-statistics-13-answer
+#| echo: true
+#| fig-alt: "Density plot of the chi-squared statistic from 1,001 simulations of 60 rolls of a fair die, with the area to the right of 11.6 shaded. A fair die gives a chi-squared statistic as big as the observed 11.6 only 4% of the time."
+set.seed(1)
+
+tibble(sample = rep(1:1001, each = 60)) |>
+  mutate(roll = sample(1:6, n(), replace = TRUE)) |>
+  summarize(chi_squared = sum((tabulate(roll, nbins = 6) - 10)^2 / 10), .by = sample) |>
+  ggplot(aes(x = chi_squared)) +
+  geom_density() +
+  geom_area(aes(y = after_stat(density * (x >= 11.6))), stat = "density", alpha = 0.4) +
+  theme_minimal() +
+  theme(axis.text.y = element_blank()) +
+  labs(title = "Chi-Squared Statistics of a Fair Die",
+       subtitle = "A fair die gives a chi-squared statistic as big as the observed 11.6\nonly 4% of the time",
+       x = "Chi-Squared Statistic",
+       y = NULL,
+       caption = "1,001 simulations of 60 rolls of a fair die\nSource: Think Stats, Chapter 9")
+```
+
+###
+
+This example demonstrates an important point: the p-value depends on the choice of test statistic and the model of the null hypothesis, and sometimes these choices determine whether an effect is statistically significant or not.
+
+###
+
+Considering the two tests together, the results are inconclusive. We would not rule out the possibility that the die is crooked, but we would not convict the accused cheater.
+
+## Summary
+
+This tutorial covered [Chapter 9: Hypothesis Testing](https://allendowney.github.io/ThinkStats/chap09.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to test whether an observed effect could be due to chance, by choosing a test statistic, simulating a null hypothesis, and computing a p-value. The examples were a spinning coin, the pregnancy lengths of first babies and others, the correlation between mothers' ages and their babies' weights, and a die that may be crooked, and the last of them showed that the p-value depends on the choice of test statistic.
+
+For the spinning Euro coin and much more about inference, read David MacKay's [*Information Theory, Inference, and Learning Algorithms*](https://www.inference.org.uk/itila/book.html), which is free to read online. For the same tests written as a pipeline that specifies the variables, declares the null hypothesis, generates simulated data, and calculates the test statistic, see the **[infer](https://infer.tidymodels.org/)** package.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Exercise 1
+
+Render one last time. Your page should show your plots. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Your page should show your plots. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://github.com/your-github-username/hypothesis-testing/blob/main/analysis.qmd
+```
+
+###
+
+If a p-value is large, it is plausible that the observed effect could happen by chance. If the p-value is small, we can often rule out the possibility that the effect is due to chance -- but we should remember that it could still be due to non-representative sampling or measurement errors.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page below.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+https://your-github-username.github.io/hypothesis-testing/
+```
+
+###
+
+*Hypothesis testing* is a set of methods for checking whether an observed effect could plausibly be due to random sampling. In a large dataset, an observed effect can be statistically significant even if it is too small to matter in practice.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "hypothesis-testing")
+```
