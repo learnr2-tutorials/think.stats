@@ -30,6 +30,11 @@ using AI, and submit evidence of each step.
   Chapter 4 — percentile ranks and percentiles, CDFs and their inverse,
   robust percentile-based statistics, comparing distributions with CDFs
 
+- **Modeling Distributions** (modeling-distributions): Chapter 5 —
+  binomial, Poisson, and exponential models of skeet hits and hockey
+  goals; normal and lognormal models of pumpkin, birth, and adult
+  weights
+
 ## Running Tutorials
 
 To run a tutorial, use:
