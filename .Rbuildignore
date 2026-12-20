@@ -20,3 +20,4 @@
 ^.claude$
 ^tools$
 ^data-raw$
+^\.gitattributes$

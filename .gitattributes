@@ -1,0 +1,4 @@
+# Data files ship byte for byte as they are in the repository, so a Windows
+# checkout does not turn their line endings into CRLF. A stray carriage return
+# changes what rvest reads from a saved web page.
+inst/tutorials/*/data/** -text
