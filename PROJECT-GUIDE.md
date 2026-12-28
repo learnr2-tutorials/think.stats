@@ -208,6 +208,13 @@ Each chapter’s tutorial:
 
 - **The book’s exercises** are not ours (guide §7, *Not its exercises*).
 
+- **Voice questions:** every tutorial has up to three, fewer where the
+  tutorial is already near the 35-exercise limit,
+  (`allow_audio = TRUE, allow_text = FALSE, max_seconds = 45`), usually
+  one after each topic’s finished plot and one on a recent knowledge
+  drop. The Introduction tells students to open the tutorial in Chrome
+  or Edge.
+
 ## Departures from the guide
 
 None yet. Record any departure here: name the rule, say what this
