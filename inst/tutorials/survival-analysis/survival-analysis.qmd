@@ -29,7 +29,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 13: Survival Analysis](https://allendowney.github.io/ThinkStats/chap13.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to compute survival and hazard functions, correct a survey for oversampling with a weighted bootstrap, and use Kaplan-Meier estimation to handle censored data. The examples are the lifespans of 50 light bulbs and the ages at which American women first married, from ten cycles of the National Survey of Family Growth.
+This tutorial covers [Chapter 13: Survival Analysis](https://allendowney.github.io/ThinkStats/chap13.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn to compute survival and hazard functions, correct a survey for oversampling, and handle censored data with Kaplan-Meier estimation. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -67,7 +67,7 @@ analysis_files
 
 ###
 
-Survival analysis is a way to describe how long things last. It is often used to study human lifetimes, but it also applies to "survival" of mechanical and electronic components, or more generally to an interval in time before any kind of event, or even an interval in space.
+Survival analysis is a way to describe how long things last. It is often used to study human lifetimes, but it also applies to the "survival" of mechanical and electronic components, or to the time before any kind of event.
 
 ### Exercise 2
 
@@ -126,7 +126,7 @@ lamps.csv  nsfg_marriage.csv.gz
 
 ###
 
-`lamps.csv` comes from an experiment conducted in 2007, in which researchers installed 50 new light bulbs, left them on continuously, checked on them every 12 hours, and recorded the lifespan of any that expired, until all 50 bulbs had expired. `nsfg_marriage.csv.gz` holds responses related to marriage from ten iterations of the National Survey of Family Growth, conducted between 1982 and 2023.
+`lamps.csv` comes from a 2007 experiment in which researchers left 50 new light bulbs on continuously and checked them every 12 hours until all had expired. `nsfg_marriage.csv.gz` holds responses about marriage from ten cycles of the National Survey of Family Growth, from 1982 to 2023.
 
 ## Survival and hazard functions
 
@@ -160,7 +160,7 @@ lamps
 
 ###
 
-The `h` column contains lifespans in hours, and the `f` column records the number of bulbs that expired at each value of `h`. `K` is the number of bulbs still burning after hour `h`, and `i` numbers the 33 rows, starting from a row for hour 0, when all 50 bulbs were burning.
+The `h` column contains lifespans in hours, and `f` records the number of bulbs that expired at each value of `h`. `K` is the number of bulbs still burning after hour `h`.
 
 ### Exercise 2
 
@@ -193,7 +193,7 @@ All 50 bulbs expired before the experiment ended, so we know the lifespan of eve
 
 ### Exercise 3
 
-Replace the code in that chunk so that it adds a column, `pmf`, with the fraction of the 50 bulbs that expired in each interval, and prints the result. Render.
+Replace the code in that chunk so that it adds a column with the fraction of the 50 bulbs that expired in each interval, and prints the result. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -201,7 +201,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: survival-and-hazard-functions-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it adds a column, pmf, with the fraction of the 50 bulbs that expired in each interval, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it adds a column with the fraction of the 50 bulbs that expired in each interval, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -222,7 +222,7 @@ These fractions are the PMF of the lifespans, so they add up to 1. Each bulb is 
 
 ### Exercise 4
 
-Add a column, `cdf`, with the fraction of bulbs that expire at or before each value of `h`. Show only the row for 1656 hours. Render.
+Add a column with the fraction of bulbs that expire at or before each value of `h`. Show only the row for 1656 hours. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -230,7 +230,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: survival-and-hazard-functions-4
 #| echo: false
 learnr2::question(
-  "Add a column, cdf, with the fraction of bulbs that expire at or before each value of h. Show only the row for 1656 hours. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a column with the fraction of bulbs that expire at or before each value of h. Show only the row for 1656 hours. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -253,7 +253,7 @@ The CDF is the running total of the PMF. For example, 78% of the bulbs expire at
 
 ### Exercise 5
 
-Add a column, `survival`, with the fraction of bulbs that expire *after* each value of `h`. Show the row for 1656 hours again. Render.
+Add a column with the fraction of bulbs that expire *after* each value of `h`. Show the row for 1656 hours again. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -261,7 +261,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: survival-and-hazard-functions-5
 #| echo: false
 learnr2::question(
-  "Add a column, survival, with the fraction of bulbs that expire after each value of h. Show the row for 1656 hours again. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a column with the fraction of bulbs that expire after each value of h. Show the row for 1656 hours again. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -281,7 +281,7 @@ lamps |>
 
 ###
 
-The survival function is the fraction of bulbs that expire *after* each value of `h`, which is the complement of the CDF: 22% of the bulbs expired after 1656 hours. `K` holds the same function in counts, since the 11 bulbs still burning are 22% of 50.
+The survival function is the complement of the CDF, so 22% of the bulbs expired after 1656 hours. `K` holds the same function in counts, since the 11 bulbs still burning are 22% of 50.
 
 ### Exercise 6
 
@@ -318,13 +318,13 @@ lamps |>
 
 ###
 
-The CDF and the survival function are complementary: their sum is 1 at all values of `h`. In that sense they are equivalent, since given either one we can compute the other, but in the context of survival analysis it is more common to work with survival curves.
+The CDF and the survival function are complementary, so their sum is 1 at all values of `h`. Given either one, we can compute the other, but survival analysis usually works with survival curves.
 
 ### Exercise 7
 
-Suppose we know that a light bulb has survived up to interval `h`, and we would like to know the probability that it expires during interval `h`. The bulbs that *could* expire during interval `h` are those that expire during it and those that survive past it.
+Suppose a bulb has survived up to interval `h`. The bulbs that *could* expire during interval `h` are those that expire during it and those that survive past it.
 
-Replace the plot with code that adds the columns `pmf`, `cdf`, and `survival` again, and a column, `at_risk`, with the fraction of bulbs that could expire during each interval. Show the row for 1656 hours. Render.
+Replace the plot with code that adds those three columns again, and a column with the fraction of bulbs that could expire during each interval. Show the row for 1656 hours. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -332,7 +332,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: survival-and-hazard-functions-7
 #| echo: false
 learnr2::question(
-  "Suppose we know that a light bulb has survived up to interval h, and we would like to know the probability that it expires during interval h. The bulbs that could expire during interval h are those that expire during it and those that survive past it. Replace the plot with code that adds the columns pmf, cdf, and survival again, and a column, at_risk, with the fraction of bulbs that could expire during each interval. Show the row for 1656 hours. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Suppose a bulb has survived up to interval h. The bulbs that could expire during interval h are those that expire during it and those that survive past it. Replace the plot with code that adds those three columns again, and a column with the fraction of bulbs that could expire during each interval. Show the row for 1656 hours. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -357,7 +357,7 @@ The bulbs that could expire during an interval are said to be *at risk*. As an e
 
 ### Exercise 8
 
-Add a column, `hazard`, the fraction of the bulbs at risk in each interval that expired during it. Show the row for 1656 hours again. Render.
+Add a column with the fraction of the bulbs at risk in each interval that expired during it. Show the row for 1656 hours again. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -365,7 +365,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: survival-and-hazard-functions-8
 #| echo: false
 learnr2::question(
-  "Add a column, hazard, the fraction of the bulbs at risk in each interval that expired during it. Show the row for 1656 hours again. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a column with the fraction of the bulbs at risk in each interval that expired during it. Show the row for 1656 hours again. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -425,7 +425,7 @@ lamps |>
 
 ###
 
-We can see that the hazard is higher in some places than others, but this way of visualizing the hazard function can be misleading, especially in parts of the range where we don't have much data. The hazard of 1 at the right edge comes from a single bulb: the last one was the only bulb at risk in interval 2568, and it expired.
+This way of plotting the hazard can be misleading where there is little data. The hazard of 1 at the right edge comes from a single bulb, the only one at risk in interval 2568, which expired.
 
 ### Exercise 10
 
@@ -514,6 +514,31 @@ In this example, we can see that the hazard is highest between 1,500 and 2,000 h
 
 ### Exercise 12
 
+Describe what this graphic shows.
+
+```{r}
+#| label: survival-and-hazard-functions-12
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The plot shows the cumulative hazard of failure for 50 light bulbs against their lifespan in hours. The curve climbs most steeply between 1,500 and 2,000 hours, where the hazard is highest.
+
+###
+
+In the light bulb example, we know the lifespans of all 50 bulbs. So we can compute the survival function directly, and use it to compute the hazard function.
+
+### Exercise 13
+
 Commit `analysis.qmd` with the message below, and push.
 
 ```default
@@ -523,7 +548,7 @@ Compute survival and hazard functions for light bulbs
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: survival-and-hazard-functions-12
+#| label: survival-and-hazard-functions-13
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Compute survival and hazard functions for light bulbs In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -541,11 +566,11 @@ a7c03f4 Initial commit
 
 ###
 
-In the light bulb example, we know the lifespans of all 50 bulbs, so we can compute the survival function directly, and we can use the survival function to compute the hazard function. In most studies of how long things last, some of the things are still lasting when the study ends.
+In most studies of how long things last, some of the things are still lasting when the study ends. For those, we cannot compute the survival function directly from the lifespans.
 
 ## Marriage and censored data
 
-In many countries, people are getting married later than they used to, and more people stay unmarried. To explore these trends in the United States, we'll use the tools of survival analysis and data from the National Survey of Family Growth (NSFG), this time from its respondent file, which contains information about the respondents themselves.
+In many countries, people are getting married later than they used to, and more people stay unmarried. This section explores these trends in the United States with the respondent file of the National Survey of Family Growth (NSFG).
 
 ### Exercise 1
 
@@ -575,11 +600,11 @@ resp
 
 ###
 
-The excerpt includes one row for each of 75,769 female respondents, from ten cycles of the survey, numbered 3 (1982) to 12 (2022-2023). `cmbirth`, `cmintvw`, and `cmmarrhx` are the dates of the respondent's birth, her interview, and her first marriage, encoded in "century-months", the integer number of months since December 1899, so century-month 1 is January 1900.
+The excerpt has one row for each of 75,769 female respondents, from ten cycles of the survey. `cmbirth`, `cmintvw`, and `cmmarrhx` are the dates of her birth, her interview, and her first marriage, in "century-months", the number of months since December 1899.
 
 ### Exercise 2
 
-Change that chunk so that `resp` also has a column, `cohort`, with the decade in which each respondent was born, such as 1960 for anyone born from 1960 to 1969. Remember that century-month 1 is January 1900 and century-month 12 is December 1900. Render.
+Change that chunk so that `resp` also has a column, `cohort`, with the decade in which each respondent was born, such as 1960 for anyone born from 1960 to 1969. Century-month 1 is January 1900. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -587,7 +612,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: marriage-and-censored-data-2
 #| echo: false
 learnr2::question(
-  "Change that chunk so that resp also has a column, cohort, with the decade in which each respondent was born, such as 1960 for anyone born from 1960 to 1969. Remember that century-month 1 is January 1900 and century-month 12 is December 1900. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Change that chunk so that resp also has a column, cohort, with the decade in which each respondent was born, such as 1960 for anyone born from 1960 to 1969. Century-month 1 is January 1900. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -639,7 +664,7 @@ resp
 
 ###
 
-The first respondent had never married when she was interviewed at 20.5, so her `agemarr` is missing. Every age in these first rows, which come from cycle 12, ends in .5 or .8, because starting with the 2015-2017 survey, the NSFG reports some of these dates only to the nearest year, so for respondents in the three most recent cycles, the values are approximate.
+The first respondent had never married when she was interviewed at 20.5, so her `agemarr` is missing. Starting with the 2015-2017 survey, the NSFG reports some of these dates only to the nearest year, so ages in the three most recent cycles are approximate.
 
 ### Exercise 4
 
@@ -668,7 +693,7 @@ resp |>
 
 ###
 
-The dataset includes more than 10,000 respondents born in each decade from the 1950s to the 1980s, and fewer respondents in the earlier and later decades. The rest of this tutorial uses the six cohorts from the 1940s to the 1990s, leaving out the 325 women born in the 1930s and the 2,141 born in the 2000s.
+The dataset has more than 10,000 respondents born in each decade from the 1950s to the 1980s, and fewer in the earlier and later decades. The rest of this tutorial uses the six cohorts from the 1940s to the 1990s.
 
 ### Exercise 5
 
@@ -701,7 +726,7 @@ Of the 39,161 respondents who had married, 124 have no date for their first marr
 
 ### Exercise 6
 
-The survival function for age at first marriage is the fraction of a cohort still unmarried at each age. Replace the code in that chunk with a plot of the survival function of `agemarr` for the cohorts born in the 1940s, 1960s, and 1980s, one line for each cohort. Treat a missing `agemarr` as a marriage that never happens. Render.
+The survival function for age at first marriage is the fraction of a cohort still unmarried at each age. Plot it for the cohorts born in the 1940s, 1960s, and 1980s, one line each, treating a missing `agemarr` as a marriage that never happens. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -709,7 +734,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marriage-and-censored-data-6
 #| echo: false
 learnr2::question(
-  "The survival function for age at first marriage is the fraction of a cohort still unmarried at each age. Replace the code in that chunk with a plot of the survival function of agemarr for the cohorts born in the 1940s, 1960s, and 1980s, one line for each cohort. Treat a missing agemarr as a marriage that never happens. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "The survival function for age at first marriage is the fraction of a cohort still unmarried at each age. Plot it for the cohorts born in the 1940s, 1960s, and 1980s, one line each, treating a missing agemarr as a marriage that never happens. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -734,7 +759,7 @@ resp |>
 
 ###
 
-If we take these results at face value, they show that people in earlier generations got married younger, and more of them got married eventually. However, we should not interpret these results yet, because they are not correct: the NSFG deliberately oversamples some groups, and this way of computing the survival function does not properly take into account people who are not married yet.
+Taken at face value, these results show that people in earlier generations married younger, and more of them married eventually. But they are not correct yet, because the NSFG oversamples some groups and this method does not account for people who are not married yet.
 
 ### Exercise 7
 
@@ -763,13 +788,13 @@ resp |>
 
 ###
 
-From cycle 5 on, each cycle's weights add up to between 60 and 75 million, but cycle 3's add up to 541 million and cycle 4's to 5.79 billion, far more people than live in the United States, so the weights of different cycles are on different scales. To use the weights, we have to group the respondents by cycle, resample each group, and then put the groups back together.
+Most cycles' weights add up to between 60 and 75 million, but cycle 4's add up to 5.79 billion, far more people than live in the United States. The weights of different cycles are on different scales, so each cycle must be resampled separately.
 
 ### Exercise 8
 
-To correct for oversampling, we'll use a *weighted bootstrap*: we resample the rows with replacement, choosing each row with a probability proportional to its sampling weight.
+To correct for oversampling, use a *weighted bootstrap*: resample the rows with replacement, choosing each row with a probability proportional to its sampling weight.
 
-Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble named `resampled`: for each cycle, draw as many respondents as the cycle has, with replacement, with each respondent's chance of being drawn proportional to `finalwgt`. Then draw the same plot as in Exercise 6, from `resampled` instead of `resp`. Render.
+Set the random seed to 1 and make a tibble named `resampled`, a weighted bootstrap of each cycle of `resp`, with as many draws as the cycle has respondents. Then draw the same plot as in Exercise 6 from `resampled`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -777,7 +802,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: marriage-and-censored-data-8
 #| echo: false
 learnr2::question(
-  "To correct for oversampling, we'll use a weighted bootstrap: we resample the rows with replacement, choosing each row with a probability proportional to its sampling weight. Replace the code in that chunk so that it sets the random seed to 1 and makes a tibble named resampled: for each cycle, draw as many respondents as the cycle has, with replacement, with each respondent's chance of being drawn proportional to finalwgt. Then draw the same plot as in Exercise 6, from resampled instead of resp. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "To correct for oversampling, use a weighted bootstrap: resample the rows with replacement, choosing each row with a probability proportional to its sampling weight. Set the random seed to 1 and make a tibble named resampled, a weighted bootstrap of each cycle of resp, with as many draws as the cycle has respondents. Then draw the same plot as in Exercise 6 from resampled. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -837,51 +862,38 @@ resampled |>
 
 ###
 
-For the 10,221 respondents who were married when they were surveyed, we know their age at first marriage, but for the 5,500 who had never married, we don't know at what age they would marry in the future, or if they will. This kind of missing data is said to be *censored*, a term that might seem odd, because censored information is usually hidden deliberately, but in this case it is hidden just because we don't know the future.
+For the 10,221 respondents who had married, we know their age at first marriage, but for the 5,500 who had never married, we don't know when, or if, they will. This kind of missing data is *censored*, hidden not deliberately but because we don't know the future.
 
 ### Exercise 10
 
-If someone is unmarried when they are surveyed, we know that the age when they get married, if they do, must be greater than their current age. *Kaplan-Meier estimation* uses this partial information to estimate the hazard function.
-
-Replace the code in that chunk so that, for the same respondents, it makes a column, `duration`: `agemarr` for those who had married, and `age` for those who had not. Leaving out missing durations, make a table with one row for each duration, in order, and columns for the number who married at that age, the total number with that duration, the number at risk (everyone whose duration is at least that age), and the hazard (the number who married divided by the number at risk). Show the row for age 25. Render.
-
-In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+In your own words, what does it mean for data to be censored?
 
 ```{r}
 #| label: marriage-and-censored-data-10
 #| echo: false
 learnr2::question(
-  "If someone is unmarried when they are surveyed, we know that the age when they get married, if they do, must be greater than their current age. Kaplan-Meier estimation uses this partial information to estimate the hazard function. Replace the code in that chunk so that, for the same respondents, it makes a column, duration: agemarr for those who had married, and age for those who had not. Leaving out missing durations, make a table with one row for each duration, in order, and columns for the number who married at that age, the total number with that duration, the number at risk (everyone whose duration is at least that age), and the hazard (the number who married divided by the number at risk). Show the row for age 25. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "In your own words, what does it mean for data to be censored?",
   type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
   show_text = FALSE
 )
 ```
 
 ###
 
-```{r}
-#| label: marriage-and-censored-data-10-answer
-#| echo: true
-resampled |>
-  filter(cohort == 1960) |>
-  mutate(duration = if_else(evrmarry, agemarr, age)) |>
-  drop_na(duration) |>
-  summarize(married = sum(evrmarry), total = n(), .by = duration) |>
-  arrange(duration) |>
-  mutate(at_risk = rev(cumsum(rev(total))),
-         hazard = married / at_risk) |>
-  filter(duration == 25)
-```
+Data is censored when we know only part of a value. For a woman who had never married when she was surveyed, we know that she had not married by her current age, but not when, or if, she will.
 
 ###
 
-Of the 5,344 respondents who could have married at age 25, 56 did, and 12 more were surveyed at 25 and had never married. The term "at risk" is a legacy of survival analysis in medicine, where it often refers to risk of disease or death, and it might seem incongruent in the context of marriage, which is generally considered a positive milestone.
+Censored data is common in medical studies, where some patients are still alive when the study ends. Treating censored values as events that never happen, as the first plot of this section did, makes the survival function too high.
 
 ### Exercise 11
 
-The hazard function indicates the probability of getting married at each age, if you have not already married, so its complement is the probability of staying unmarried at each age. To "survive" past a given age, you have to stay unmarried at every age up to and including it.
+If someone is unmarried when she is surveyed, the age when she marries, if she does, must be greater than her current age. *Kaplan-Meier estimation* uses this partial information to estimate the hazard function.
 
-Add a column, `survival`, the cumulative product of 1 minus the hazard. Show the last row instead of the row for age 25. Render.
+For the same respondents, make a column, `duration`: `agemarr` for those who had married, and `age` for those who had not. Then make a table of the hazard at each duration: the number who married at that age divided by the number at risk, everyone whose duration is at least that age. Show the row for age 25. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -889,7 +901,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: marriage-and-censored-data-11
 #| echo: false
 learnr2::question(
-  "The hazard function indicates the probability of getting married at each age, if you have not already married, so its complement is the probability of staying unmarried at each age. To survive past a given age, you have to stay unmarried at every age up to and including it. Add a column, survival, the cumulative product of 1 minus the hazard. Show the last row instead of the row for age 25. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "If someone is unmarried when she is surveyed, the age when she marries, if she does, must be greater than her current age. Kaplan-Meier estimation uses this partial information to estimate the hazard function. For the same respondents, make a column, duration: agemarr for those who had married, and age for those who had not. Then make a table of the hazard at each duration: the number who married at that age divided by the number at risk, everyone whose duration is at least that age. Show the row for age 25. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -907,18 +919,19 @@ resampled |>
   summarize(married = sum(evrmarry), total = n(), .by = duration) |>
   arrange(duration) |>
   mutate(at_risk = rev(cumsum(rev(total))),
-         hazard = married / at_risk,
-         survival = cumprod(1 - hazard)) |>
-  slice_tail(n = 1)
+         hazard = married / at_risk) |>
+  filter(duration == 25)
 ```
 
 ###
 
-The Kaplan-Meier estimate is that 10.2% of women born in the 1960s were still unmarried at 49.5, where the same resampled data, with the never-married treated as never marrying, leveled off near 35%. We can see how important it is to handle censored data correctly.
+Of the 5,344 respondents who could have married at age 25, 56 did. The term "at risk" is a legacy of survival analysis in medicine, where it often refers to risk of disease or death.
 
 ### Exercise 12
 
-Replace the last row with the first row in which `survival` is 0.5 or less. Render.
+The hazard is the probability of marrying at an age, if you have not already married, so its complement is the probability of staying unmarried at that age. To "survive" past an age, you have to stay unmarried at every age up to and including it.
+
+Add the survival function: the running product of the probabilities of staying unmarried. Show the last row instead of the row for age 25. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -926,7 +939,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: marriage-and-censored-data-12
 #| echo: false
 learnr2::question(
-  "Replace the last row with the first row in which survival is 0.5 or less. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "The hazard is the probability of marrying at an age, if you have not already married, so its complement is the probability of staying unmarried at that age. To \"survive\" past an age, you have to stay unmarried at every age up to and including it. Add the survival function: the running product of the probabilities of staying unmarried. Show the last row instead of the row for age 25. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -946,17 +959,16 @@ resampled |>
   mutate(at_risk = rev(cumsum(rev(total))),
          hazard = married / at_risk,
          survival = cumprod(1 - hazard)) |>
-  filter(survival <= 0.5) |>
-  slice_head(n = 1)
+  slice_tail(n = 1)
 ```
 
 ###
 
-This is the median age at first marriage: half of the women born in the 1960s had married by 24.3. A survival function's median is a better summary than the mean age at marriage, which can't be computed until everyone has married.
+The Kaplan-Meier estimate is that 10.2% of women born in the 1960s were still unmarried at 49.5, where treating the never-married as never marrying gave near 35%. Handling censored data correctly matters.
 
 ### Exercise 13
 
-Replace the code in that chunk so that it uses the **survival** package to fit a Kaplan-Meier estimate to the same respondents, with `duration` as the time and `evrmarry` as the event, and prints the result. Render.
+Replace the last row with the first row in which the survival function is 0.5 or less. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -964,7 +976,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: marriage-and-censored-data-13
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it uses the survival package to fit a Kaplan-Meier estimate to the same respondents, with duration as the time and evrmarry as the event, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the last row with the first row in which the survival function is 0.5 or less. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -978,26 +990,64 @@ learnr2::question(
 resampled |>
   filter(cohort == 1960) |>
   mutate(duration = if_else(evrmarry, agemarr, age)) |>
-  survfit(Surv(duration, evrmarry) ~ 1, data = _)
+  drop_na(duration) |>
+  summarize(married = sum(evrmarry), total = n(), .by = duration) |>
+  arrange(duration) |>
+  mutate(at_risk = rev(cumsum(rev(total))),
+         hazard = married / at_risk,
+         survival = cumprod(1 - hazard)) |>
+  filter(survival <= 0.5) |>
+  slice_head(n = 1)
 ```
 
 ###
 
-The package uses the same 15,721 respondents and 10,221 marriages, leaving out the 20 married women whose `agemarr` is missing, and finds the same median, 24.3. Its confidence interval, 24.1 to 24.5, is not correct in this case, because it doesn't correct for oversampling.
+This is the median age at first marriage: half of the women born in the 1960s had married by 24.3. A survival function's median is a better summary than the mean age at marriage, which can't be computed until everyone has married.
 
 ### Exercise 14
 
-The Kaplan-Meier estimate we computed is based on a single resampling of the dataset. To get an idea of how much variation there is due to random sampling, we'll run the analysis with many resamplings.
+Replace the code in that chunk so that it uses the **survival** package to fit a Kaplan-Meier estimate to the same respondents, with `duration` as the time and `evrmarry` as the event, and prints the result. Render.
 
-Replace the code in that chunk so that it sets the random seed to 1, then makes 101 weighted resamples of `resp`, each drawn the same way as `resampled` and labeled by a `sample` column. For each sample and each cohort from the 1940s to the 1990s, estimate the survival function as before. Plot all the survival curves against `duration`, with nearly transparent lines, colored by cohort. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
 #| label: marriage-and-censored-data-14
 #| echo: false
 learnr2::question(
-  "The Kaplan-Meier estimate we computed is based on a single resampling of the dataset. To get an idea of how much variation there is due to random sampling, we'll run the analysis with many resamplings. Replace the code in that chunk so that it sets the random seed to 1, then makes 101 weighted resamples of resp, each drawn the same way as resampled and labeled by a sample column. For each sample and each cohort from the 1940s to the 1990s, estimate the survival function as before. Plot all the survival curves against duration, with nearly transparent lines, colored by cohort. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code in that chunk so that it uses the survival package to fit a Kaplan-Meier estimate to the same respondents, with duration as the time and evrmarry as the event, and prints the result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: marriage-and-censored-data-14-answer
+#| echo: true
+resampled |>
+  filter(cohort == 1960) |>
+  mutate(duration = if_else(evrmarry, agemarr, age)) |>
+  survfit(Surv(duration, evrmarry) ~ 1, data = _)
+```
+
+###
+
+The package finds the same median, 24.3. Its confidence interval, 24.1 to 24.5, is not correct in this case, because it does not account for oversampling.
+
+### Exercise 15
+
+The Kaplan-Meier estimate above comes from a single resampling. To see how much random sampling moves it, run the analysis on many resamplings.
+
+Set the random seed to 1 and make 101 weighted resamples of `resp`, each drawn like `resampled`. For each sample and each cohort from the 1940s to the 1990s, estimate the survival function, and plot all the curves against `duration`, with faint lines colored by cohort. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: marriage-and-censored-data-15
+#| echo: false
+learnr2::question(
+  "The Kaplan-Meier estimate above comes from a single resampling. To see how much random sampling moves it, run the analysis on many resamplings. Set the random seed to 1 and make 101 weighted resamples of resp, each drawn like resampled. For each sample and each cohort from the 1940s to the 1990s, estimate the survival function, and plot all the curves against duration, with faint lines colored by cohort. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1008,7 +1058,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: marriage-and-censored-data-14-answer
+#| label: marriage-and-censored-data-15-answer
 #| echo: true
 #| fig-alt: "Line plot of 101 Kaplan-Meier survival curves for each of six cohorts, 1940 to 1990, against duration, from about 10 to 50 years, drawn so faintly that the legend is hard to read. Each cohort's curves form a narrow band, and each band lies to the right of the one for the decade before."
 set.seed(1)
@@ -1031,19 +1081,19 @@ tibble(sample = 1:101) |>
 
 ###
 
-Each cohort's 101 curves overlap in a narrow band, so random sampling moves them little, except at the ends of the 1980s and 1990s curves, where few respondents were old enough to be at risk. The lines look blurry, and they are so faint that the legend is almost invisible.
+Each cohort's 101 curves form a narrow band, except at the ends of the 1980s and 1990s curves, where few respondents were old enough to be at risk. The lines are so faint that the legend is almost invisible.
 
-### Exercise 15
+### Exercise 16
 
-Improve the plot. Label the cohorts as 1940s, 1950s, and so on, and make the lines in the legend fully visible. Show the fraction never married as a percentage. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption giving the number of women and the source. Give it a minimal theme. Render.
+Improve the plot. Label the cohorts 1940s, 1950s, and so on, make the legend's lines fully visible, and show percentages. Add a title, axis labels, a legend title, a subtitle that states the main finding, a caption with the number of women and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: marriage-and-censored-data-15
+#| label: marriage-and-censored-data-16
 #| echo: false
 learnr2::question(
-  "Improve the plot. Label the cohorts as 1940s, 1950s, and so on, and make the lines in the legend fully visible. Show the fraction never married as a percentage. Add a title, axis labels, a legend title, a subtitle that states the main finding, and a caption giving the number of women and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Label the cohorts 1940s, 1950s, and so on, make the legend's lines fully visible, and show percentages. Add a title, axis labels, a legend title, a subtitle that states the main finding, a caption with the number of women and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -1054,7 +1104,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: marriage-and-censored-data-15-answer
+#| label: marriage-and-censored-data-16-answer
 #| echo: true
 #| fig-alt: "Line plot of the percentage of women never married against age, from 101 Kaplan-Meier estimates for each decade of birth from the 1940s to the 1990s. Each generation of women has married later than the one before, and the 1970s and 1980s cohorts have stayed unmarried at higher rates."
 set.seed(1)
@@ -1087,15 +1137,36 @@ tibble(sample = 1:101) |>
 
 ###
 
-Women born in the 1940s married earliest, and cohorts born in the 1950s and 1960s married later, but about the same fraction stayed unmarried. Women born in the 1970s married later *and* stayed unmarried at higher rates than previous cohorts, and cohorts born in the 1980s and 1990s are marrying even later, and are on track to stay unmarried at even higher rates, although these patterns could change in the future.
+Women born in the 1940s married earliest. Women born in the 1970s married later *and* stayed unmarried at higher rates, and cohorts born in the 1980s and 1990s are on track to stay unmarried at even higher rates.
+
+### Exercise 17
+
+Describe what this graphic shows.
+
+```{r}
+#| label: marriage-and-censored-data-17
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
 
 ###
 
-A survival function like this was the basis of a famous magazine article in 1986: *Newsweek* reported that a 40-year old unmarried woman was "more likely to be killed by a terrorist" than get married. That claim was widely reported and became part of popular culture, but it was wrong then (because it was based on faulty analysis) and turned out to be even more wrong (because of cultural changes that were already in progress).
+The plot shows the percentage of women never married at each age, for women born in each decade from the 1940s to the 1990s. Each generation of women has married later than the one before.
+
+###
+
+A survival function like this was the basis of a famous 1986 *Newsweek* article, which reported that a 40-year old unmarried woman was "more likely to be killed by a terrorist" than get married. The claim was wrong then, and it became even more wrong as cultures changed.
 
 ## Summary
 
-This tutorial covered [Chapter 13: Survival Analysis](https://allendowney.github.io/ThinkStats/chap13.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to compute survival and hazard functions, correct a survey for oversampling with a weighted bootstrap, and use Kaplan-Meier estimation to handle censored data. The examples were the lifespans of 50 light bulbs and the ages at which American women first married, from ten cycles of the National Survey of Family Growth.
+This tutorial covered [Chapter 13: Survival Analysis](https://allendowney.github.io/ThinkStats/chap13.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You learned to compute survival and hazard functions, to correct a survey for oversampling with a weighted bootstrap, and to handle censored data with Kaplan-Meier estimation.
 
 For how the marriage data were assembled from ten cycles of the NSFG, see the book author's [MarriageNSFG](https://github.com/AllenDowney/MarriageNSFG) repository. For Kaplan-Meier estimation and much more in R, read the **survival** package's main vignette, [*The survival package*](https://cran.r-project.org/web/packages/survival/vignettes/survival.pdf).
 
@@ -1125,7 +1196,7 @@ https://github.com/your-github-username/survival-analysis/blob/main/analysis.qmd
 
 ###
 
-The chapter ends by computing expected remaining lifetimes from the NSFG pregnancy lengths: at the beginning of the 39th week of pregnancy, the expected remaining time is about 0.6 weeks, and at the beginning of the 40th, 41st, 42nd, and 43rd weeks it is almost the same. For people waiting anxiously for a baby to be born, this behavior seems quite cruel.
+The chapter ends with pregnancy lengths: at the beginning of the 39th week, the expected remaining time is about 0.6 weeks, and it stays almost the same at the start of each week through the 43rd. For people waiting anxiously for a baby, this seems quite cruel.
 
 ### Exercise 2
 

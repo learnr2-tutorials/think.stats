@@ -31,7 +31,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 2: Distributions](https://allendowney.github.io/ThinkStats/chap02.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to describe a variable with a frequency table and a bar chart, read the shape and the mode of a distribution, check for outliers, and measure the difference between two groups with Cohen's effect size.
+This tutorial covers [Chapter 2: Distributions](https://allendowney.github.io/ThinkStats/chap02.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will describe variables with frequency tables and bar charts, look for outliers, and measure the difference between two groups with Cohen's effect size. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -69,7 +69,7 @@ analysis_files
 
 ###
 
-This chapter introduces one of the most fundamental ideas in statistics, the *distribution*. It starts with frequency tables, which represent the values in a dataset and the number of times each of them appears, and uses them to explore data from the National Survey of Family Growth (NSFG).
+The *distribution* of a variable, the values it takes and how often each appears, is one of the most fundamental ideas in statistics. A frequency table is the simplest way to show one.
 
 ### Exercise 2
 
@@ -130,11 +130,11 @@ nsfg_preg.csv
 
 ## Frequency tables and outliers
 
-When you start working with a new dataset, explore the variables you are planning to use one at a time, and a good way to start is by looking at frequency tables. This topic looks at four variables for the live births in the NSFG: the pounds and the ounces of the birth weight, the mother's age, and the length of the pregnancy.
+When you start working with a new dataset, explore the variables you are planning to use one at a time, and a good way to start is by looking at frequency tables.
 
 ### Exercise 1
 
-Add a chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+Add a chunk that reads `data/nsfg_preg.csv` into `preg`, without the column-type message, and prints it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -142,7 +142,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-1
 #| echo: false
 learnr2::question(
-  "Add a chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a chunk that reads data/nsfg_preg.csv into preg, without the column-type message, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -164,14 +164,7 @@ The first row's `agepreg` of 3316 is in centiyears, so the mother was 33.16 year
 
 ### Exercise 2
 
-Replace the line that prints `preg` with code that creates a tibble named `preg_clean` from `preg`, in which:
-
-- `agepreg` is in years,
-- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
-- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
-- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
-
-Then print `preg_clean`. Render.
+Replace the printing with code that cleans `preg` into `preg_clean`, as in the Exploratory Data Analysis tutorial: ages in years, the special birth-weight codes and the 51-pound weight set to missing, and a `totalwgt_lb` column in pounds. Print `preg_clean`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -179,7 +172,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-2
 #| echo: false
 learnr2::question(
-  "Replace the line that prints preg with code that creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then print preg_clean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the printing with code that cleans preg into preg_clean, as in the Exploratory Data Analysis tutorial: ages in years, the special birth-weight codes and the 51-pound weight set to missing, and a totalwgt_lb column in pounds. Print preg_clean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -207,7 +200,7 @@ The first mother's age now reads 33.2 years, and `totalwgt_lb` is the 14th colum
 
 ### Exercise 3
 
-`outcome` records how each pregnancy ended, and 1 means a live birth. Replace the line that prints `preg_clean` with code that creates a tibble named `live`, holding only the pregnancies that ended in a live birth, and prints `live`. Render.
+`outcome` records how each pregnancy ended, and 1 means a live birth. Replace the printing with code that keeps the live births in a tibble named `live`, and prints it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -215,7 +208,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-3
 #| echo: false
 learnr2::question(
-  "outcome records how each pregnancy ended, and 1 means a live birth. Replace the line that prints preg_clean with code that creates a tibble named live, holding only the pregnancies that ended in a live birth, and prints live. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "outcome records how each pregnancy ended, and 1 means a live birth. Replace the printing with code that keeps the live births in a tibble named live, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -240,13 +233,15 @@ live <- preg_clean |>
 live
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
 For the examples in this tutorial, we'll focus on pregnancies that ended in live birth. The 9,148 rows of `live` match the 9,148 live births in the codebook's table for `outcome`.
 
 ### Exercise 4
 
-Delete the line that prints `live`, so that the chunk only reads and prepares the data. Start a new chunk that counts the live births with each value of `birthwgt_lb`, the pounds part of the birth weight, including missing values. Render.
+Remove the line that prints `live`. In a new chunk, count the live births at each value of `birthwgt_lb`, the pounds part of the birth weight, including missing values. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -254,7 +249,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-4
 #| echo: false
 learnr2::question(
-  "Delete the line that prints live, so that the chunk only reads and prepares the data. Start a new chunk that counts the live births with each value of birthwgt_lb, the pounds part of the birth weight, including missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Remove the line that prints live. In a new chunk, count the live births at each value of birthwgt_lb, the pounds part of the birth weight, including missing values. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -305,7 +300,7 @@ live |>
 
 ###
 
-Looking at a distribution like this, the first thing we notice is the shape, which resembles the famous bell curve, more formally called a normal distribution or a Gaussian distribution. The other notable feature of the distribution is the *mode*, which is the most common value: here 7 pounds, with 3,049 babies.
+The shape resembles the famous bell curve, more formally called a normal or Gaussian distribution. The other notable feature is the *mode*, the most common value: here 7 pounds, with 3,049 babies.
 
 ### Exercise 6
 
@@ -372,7 +367,7 @@ The value 0, with 1,037 babies, is more common than the other quantities, and 1 
 
 ### Exercise 8
 
-`agepreg` is the mother's age at the end of the pregnancy. In the NSFG, age is recorded in years and months, so `agepreg` has many more unique values than the birth weights: 342 among the live births. Replace the code in that chunk with a histogram of `agepreg`, with bins one year wide. Render.
+`agepreg` is the mother's age at the end of the pregnancy, recorded in years and months. Replace the code in that chunk with a histogram of `agepreg`, with bins one year wide. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -380,7 +375,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: frequency-tables-and-outliers-8
 #| echo: false
 learnr2::question(
-  "agepreg is the mother's age at the end of the pregnancy. In the NSFG, age is recorded in years and months, so agepreg has many more unique values than the birth weights: 342 among the live births. Replace the code in that chunk with a histogram of agepreg, with bins one year wide. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "agepreg is the mother's age at the end of the pregnancy, recorded in years and months. Replace the code in that chunk with a histogram of agepreg, with bins one year wide. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -401,11 +396,11 @@ live |>
 
 ###
 
-The distribution is very roughly bell-shaped, but it is *skewed* to the right: that is, the tail extends farther right than left. The ages rise steeply from the youngest mothers, near 11, to a peak around 21, then fall off slowly all the way to 44.
+The distribution is very roughly bell-shaped, but it is *skewed* to the right: the tail extends farther right than left. The ages rise steeply from the youngest mothers, near 11, to a peak around 21, then fall off slowly to 44.
 
 ### Exercise 9
 
-`prglngth` is the length of the pregnancy in weeks. Replace the code in that chunk so that it counts the live births with each value of `prglngth`, from most to fewest, and shows only the five most common lengths. Render.
+`prglngth` is the length of the pregnancy in weeks. Replace the code in that chunk with a count of the five most common values of `prglngth`, from most to fewest. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -413,7 +408,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-9
 #| echo: false
 learnr2::question(
-  "prglngth is the length of the pregnancy in weeks. Replace the code in that chunk so that it counts the live births with each value of prglngth, from most to fewest, and shows only the five most common lengths. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "prglngth is the length of the pregnancy in weeks. Replace the code in that chunk with a count of the five most common values of prglngth, from most to fewest. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -431,11 +426,11 @@ live |>
 
 ###
 
-By far the most common quantity is 39 weeks: 4,693 live births, more than four times as many as at 40 weeks. A frequency table makes the shape of a distribution and its most common quantities easy to see, but rare quantities are not always visible.
+By far the most common length is 39 weeks: 4,693 live births, more than four times as many as at 40 weeks. A frequency table makes the shape of a distribution and its most common values easy to see, but rare values are not always visible.
 
 ### Exercise 10
 
-An *outlier* is an extreme value that might be a measurement or recording error, or might be an accurate report of a rare event. Replace the code in that chunk so that it counts the live births with each value of `prglngth` and shows only the 10 shortest lengths. Render.
+An *outlier* is an extreme value that might be a measurement or recording error, or an accurate report of a rare event. Replace that code with a count of the 10 shortest values of `prglngth`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -443,7 +438,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: frequency-tables-and-outliers-10
 #| echo: false
 learnr2::question(
-  "An outlier is an extreme value that might be a measurement or recording error, or might be an accurate report of a rare event. Replace the code in that chunk so that it counts the live births with each value of prglngth and shows only the 10 shortest lengths. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "An outlier is an extreme value that might be a measurement or recording error, or an accurate report of a rare event. Replace that code with a count of the 10 shortest values of prglngth. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -461,7 +456,7 @@ live |>
 
 ###
 
-Since we selected the rows for live births, pregnancy lengths less than 10 weeks, like the 0, 4, and 9 here, are certainly errors. Between 10 and 30 weeks, it is hard to be sure: some quantities are probably errors, but some are correctly recorded preterm births.
+These are live births, so pregnancy lengths under 10 weeks, like the 0, 4, and 9 here, are certainly errors. Between 10 and 30 weeks it is hard to be sure: some are probably errors, but some are correctly recorded preterm births.
 
 ### Exercise 11
 
@@ -495,7 +490,7 @@ Most doctors recommend induced labor if a pregnancy exceeds 41 weeks, so the 2 p
 
 ### Exercise 12
 
-There are not many values of `prglngth` outside the range from 20 to 50 weeks, and they are probably errors. Replace the code in that chunk with a bar chart of the number of live births with each value of `prglngth`, keeping only the lengths from 20 to 50 weeks. Render.
+Pregnancy lengths outside 20 to 50 weeks are few, and probably errors. Replace the code in that chunk with a bar chart of the number of live births at each `prglngth` from 20 to 50 weeks. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -503,7 +498,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: frequency-tables-and-outliers-12
 #| echo: false
 learnr2::question(
-  "There are not many values of prglngth outside the range from 20 to 50 weeks, and they are probably errors. Replace the code in that chunk with a bar chart of the number of live births with each value of prglngth, keeping only the lengths from 20 to 50 weeks. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Pregnancy lengths outside 20 to 50 weeks are few, and probably errors. Replace the code in that chunk with a bar chart of the number of live births at each prglngth from 20 to 50 weeks. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -569,6 +564,31 @@ The best way to handle outliers depends on "domain knowledge": that is, informat
 
 ### Exercise 14
 
+Describe what this graphic shows.
+
+```{r}
+#| label: frequency-tables-and-outliers-14
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+It shows the number of babies at each pregnancy length from 20 to 50 weeks, for 9,140 live births. 39 weeks is by far the most common length, and the tail of early births is longer than the tail of late ones.
+
+###
+
+A bar for each value works for `prglngth`, which has few distinct values. A variable with many values, like the mothers' ages, needs a histogram, which groups the values into bins.
+
+### Exercise 15
+
 Commit `analysis.qmd` with the message below, and push.
 
 ```default
@@ -578,7 +598,7 @@ Explore the distributions of birth weight, age, and pregnancy length
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: frequency-tables-and-outliers-14
+#| label: frequency-tables-and-outliers-15
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Explore the distributions of birth weight, age, and pregnancy length In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -600,11 +620,11 @@ In this example, the motivating question is whether first babies tend to be earl
 
 ## First babies and effect size
 
-Now let's compare the distribution of pregnancy lengths for first babies and others. A difference between two groups like this is sometimes called an "effect," and there are several ways to quantify its magnitude.
+A difference between two groups, such as the pregnancy lengths of first babies and others, is sometimes called an "effect." There are several ways to quantify its magnitude.
 
 ### Exercise 1
 
-`birthord` is the birth order of a live birth: 1 for a respondent's first child, 2 for her second, and so on. Start a new chunk that counts the live births with each value of `birthord`. Render.
+`birthord` is the birth order of a live birth: 1 for a first child, 2 for a second, and so on. Start a new chunk that counts the live births at each value of `birthord`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -612,7 +632,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-1
 #| echo: false
 learnr2::question(
-  "birthord is the birth order of a live birth: 1 for a respondent's first child, 2 for her second, and so on. Start a new chunk that counts the live births with each value of birthord. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "birthord is the birth order of a live birth: 1 for a first child, 2 for a second, and so on. Start a new chunk that counts the live births at each value of birthord. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -633,7 +653,7 @@ First babies, with 4,413 live births, are the largest group, and one respondent 
 
 ### Exercise 2
 
-Replace the code in that chunk so that it creates a tibble named `births` from `live`, with a new column, `group`, that is `"First"` for first babies and `"Other"` for the rest, and then counts the live births in each group. Render.
+Replace that code with code that creates `births` from `live`, with a `group` column that marks first babies and others, and counts the live births in each group. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -641,7 +661,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-2
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it creates a tibble named births from live, with a new column, group, that is \"First\" for first babies and \"Other\" for the rest, and then counts the live births in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace that code with code that creates births from live, with a group column that marks first babies and others, and counts the live births in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -659,13 +679,15 @@ births |>
   count(group)
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
 The 4,413 first babies and 4,735 others add up to the 9,148 live births. Because there are more non-first babies in the dataset, we should not compare counts directly between the groups.
 
 ### Exercise 3
 
-Delete the lines that count the groups, so that the chunk only creates `births`. Start a new chunk that calculates the average `prglngth` for each group. Render.
+Remove the count, so that the chunk only creates `births`. In a new chunk, calculate the mean `prglngth` of each group. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -673,7 +695,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-3
 #| echo: false
 learnr2::question(
-  "Delete the lines that count the groups, so that the chunk only creates births. Start a new chunk that calculates the average prglngth for each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Remove the count, so that the chunk only creates births. In a new chunk, calculate the mean prglngth of each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -719,7 +741,7 @@ births |>
 
 ###
 
-This apparent difference of 0.078 weeks might be an actual difference between first babies and others, or the result of bias in the sampling process, of measurement error, or of random variation in the sampling process. For now, we will take this result at face value: in this dataset, there is a small difference in pregnancy length between these groups.
+This difference of 0.078 weeks might be real, or it might come from bias in the sampling process, measurement error, or random variation. For now, we take it at face value: in this dataset, first babies arrive a little later.
 
 ### Exercise 5
 
@@ -783,7 +805,7 @@ Another way to quantify an effect is to report the difference in relative terms.
 
 ### Exercise 7
 
-A *standardized* effect size is a statistic intended to quantify the size of an effect in a way that is comparable between different quantities and different groups. Standardizing means we express the difference as a multiple of the standard deviation. Replace the percentage column with one that divides the difference by the standard deviation of `prglngth` for all live births. Render.
+A *standardized* effect size expresses a difference as a multiple of the standard deviation, so that it can be compared between quantities and groups. Replace the percentage with the difference divided by the standard deviation of `prglngth` for all live births. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -791,7 +813,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-7
 #| echo: false
 learnr2::question(
-  "A standardized effect size is a statistic intended to quantify the size of an effect in a way that is comparable between different quantities and different groups. Standardizing means we express the difference as a multiple of the standard deviation. Replace the percentage column with one that divides the difference by the standard deviation of prglngth for all live births. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "A standardized effect size expresses a difference as a multiple of the standard deviation, so that it can be compared between quantities and groups. Replace the percentage with the difference divided by the standard deviation of prglngth for all live births. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -838,11 +860,11 @@ births |>
 
 ###
 
-An alternative is to use the standard deviation of just one group, but it's not clear which: 2.79 weeks for first babies, or 2.62 for others. We could take the average of the two standard deviations, but the groups are different sizes, so that would give too much weight to one group and not enough to the other.
+An alternative is the standard deviation of just one group, but it's not clear which: 2.79 weeks for first babies, or 2.62 for others. Averaging the two would give too much weight to the smaller group, because the groups are different sizes.
 
 ### Exercise 9
 
-A common solution is to use *pooled standard deviation*: the square root of the *pooled variance*, which is the average of the groups' variances, weighted by the group sizes. Add code to that chunk that uses the numbers of live births and the variances to calculate the pooled standard deviation. Render.
+A common solution is the *pooled standard deviation*: the square root of the average of the groups' variances, weighted by group size. Add code to that chunk that calculates it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -850,7 +872,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-9
 #| echo: false
 learnr2::question(
-  "A common solution is to use pooled standard deviation: the square root of the pooled variance, which is the average of the groups' variances, weighted by the group sizes. Add code to that chunk that uses the numbers of live births and the variances to calculate the pooled standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "A common solution is the pooled standard deviation: the square root of the average of the groups' variances, weighted by group size. Add code to that chunk that calculates it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -872,7 +894,7 @@ The pooled standard deviation, 2.70 weeks, is between the standard deviations of
 
 ### Exercise 10
 
-A standardized effect size that uses pooled standard deviation is called *Cohen's effect size*. Replace the code in that chunk so that it calculates, from the size, mean, and variance of each group, the difference in means, the pooled standard deviation, and Cohen's effect size. Render.
+A standardized effect size that uses the pooled standard deviation is called *Cohen's effect size*. Replace that code with the difference in means, the pooled standard deviation, and Cohen's effect size. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -880,7 +902,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: first-babies-and-effect-size-10
 #| echo: false
 learnr2::question(
-  "A standardized effect size that uses pooled standard deviation is called Cohen's effect size. Replace the code in that chunk so that it calculates, from the size, mean, and variance of each group, the difference in means, the pooled standard deviation, and Cohen's effect size. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "A standardized effect size that uses the pooled standard deviation is called Cohen's effect size. Replace that code with the difference in means, the pooled standard deviation, and Cohen's effect size. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -904,15 +926,40 @@ In this example, the difference is 0.029 standard deviations, which is small. To
 
 ### Exercise 11
 
-Replace the code in that chunk with a bar chart of the number of live births at each value of `prglngth`, keeping only the lengths from 20 to 50 weeks, with the bars for first babies and others side by side in different colors. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
+In your own words, what is Cohen's effect size?
 
 ```{r}
 #| label: first-babies-and-effect-size-11
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk with a bar chart of the number of live births at each value of prglngth, keeping only the lengths from 20 to 50 weeks, with the bars for first babies and others side by side in different colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "In your own words, what is Cohen's effect size?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Cohen's effect size is the difference between two groups' means divided by their pooled standard deviation. Because it measures the difference in standard deviations, it can be compared across different quantities.
+
+###
+
+By Cohen's rule of thumb, 0.2 is a small effect, so 0.029 is tiny. An effect size describes how big a difference is, not whether it is real.
+
+### Exercise 12
+
+Replace that code with a bar chart of the number of live births at each `prglngth` from 20 to 50 weeks, with first babies and others side by side in different colors. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: first-babies-and-effect-size-12
+#| echo: false
+learnr2::question(
+  "Replace that code with a bar chart of the number of live births at each prglngth from 20 to 50 weeks, with first babies and others side by side in different colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -923,7 +970,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: first-babies-and-effect-size-11-answer
+#| label: first-babies-and-effect-size-12-answer
 #| echo: true
 #| fig-alt: "Bar chart of the number of live births at each pregnancy length from 20 to 50 weeks, with side-by-side bars for first babies and others. Both groups peak at 39 weeks, where the bar for others is taller, but at 41 and 42 weeks the bars for first babies are taller."
 births |>
@@ -936,17 +983,17 @@ births |>
 
 There is no obvious difference in the shape of the distributions or in the outliers, and more of the non-first babies are born during week 39. Yet at 41 and 42 weeks, the first babies outnumber the others, though there are fewer first babies overall.
 
-### Exercise 12
+### Exercise 13
 
-Improve the bar chart. Add a title, axis labels, a legend title, a subtitle that states the difference in hours and Cohen's effect size, and a caption giving the number of live births and the source. Give it a minimal theme. Render.
+Improve the bar chart. Add a title, axis labels, a legend title, a subtitle stating the difference in hours and the effect size, a caption with the number of live births and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: first-babies-and-effect-size-12
+#| label: first-babies-and-effect-size-13
 #| echo: false
 learnr2::question(
-  "Improve the bar chart. Add a title, axis labels, a legend title, a subtitle that states the difference in hours and Cohen's effect size, and a caption giving the number of live births and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the bar chart. Add a title, axis labels, a legend title, a subtitle stating the difference in hours and the effect size, a caption with the number of live births and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -957,7 +1004,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: first-babies-and-effect-size-12-answer
+#| label: first-babies-and-effect-size-13-answer
 #| echo: true
 #| fig-alt: "Bar chart of the number of babies at each pregnancy length from 20 to 50 weeks, for 9,140 live births, with side-by-side bars for first babies and others. The two distributions have nearly the same shape, and first babies arrive 13 hours later on average, an effect size of just 0.029."
 births |>
@@ -975,7 +1022,28 @@ births |>
 
 ###
 
-The 13 hours and the effect size come from all 9,148 live births, outliers included, while the plot leaves out the 8 outside 20 to 50 weeks. A scientist might be interested in any (real) effect, no matter how small, but a doctor might only care about effects that are *practically significant*: that is, differences that matter in practice.
+The 13 hours and the effect size come from all 9,148 live births, including the 8 that the plot leaves out. A doctor might only care about effects that are *practically significant*, meaning differences that matter in practice.
+
+### Exercise 14
+
+Describe what this graphic shows.
+
+```{r}
+#| label: first-babies-and-effect-size-14
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+It shows the number of first babies and others at each pregnancy length from 20 to 50 weeks. The two distributions have nearly the same shape, and first babies arrive 13 hours later on average, an effect size of just 0.029.
 
 ###
 
@@ -983,7 +1051,7 @@ A pregnant woman might be interested in results that are relevant to her, like t
 
 ## Summary
 
-This tutorial covered [Chapter 2: Distributions](https://allendowney.github.io/ThinkStats/chap02.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to describe a variable with a frequency table and a bar chart, read the shape and the mode of a distribution, check for outliers, and measure the difference between two groups with Cohen's effect size.
+This tutorial covered [Chapter 2: Distributions](https://allendowney.github.io/ThinkStats/chap02.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You described variables with frequency tables and bar charts, looked for outliers, and measured the difference between two groups with Cohen's effect size.
 
 For the variables of the pregnancy file, including what each code in `prglngth` and `birthord` means, read the [NSFG Cycle 6 pregnancy codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NSFG/Cycle6Codebook-Pregnancy.pdf). For the formula for Cohen's effect size, and the values Cohen called small, medium, and large, read [Cohen's *d*](https://en.wikipedia.org/wiki/Effect_size#Cohen's_d) in Wikipedia's article on effect size.
 

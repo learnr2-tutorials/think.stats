@@ -31,7 +31,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 4: Cumulative Distribution Functions](https://allendowney.github.io/ThinkStats/chap04.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to compute percentile ranks and percentiles, how a cumulative distribution function (CDF) and its inverse connect the two, why the median and the interquartile range resist outliers that distort the mean, the standard deviation, and skewness, and how CDFs make two distributions easy to compare.
+This tutorial covers [Chapter 4: Cumulative Distribution Functions](https://allendowney.github.io/ThinkStats/chap04.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will compute percentile ranks and percentiles, see why statistics based on percentiles resist outliers, and compare distributions with cumulative distribution functions (CDFs). Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -69,7 +69,7 @@ analysis_files
 
 ###
 
-Frequency tables and PMFs are the most familiar ways to represent distributions, but as we'll see in this tutorial, they have limitations. An alternative is the cumulative distribution function (CDF), which is useful for computing percentiles, and especially useful for comparing distributions.
+Frequency tables and PMFs are the most familiar ways to represent distributions, but they have limitations. An alternative is the cumulative distribution function (CDF), which is useful for computing percentiles, and especially useful for comparing distributions.
 
 ### Exercise 2
 
@@ -131,11 +131,11 @@ james_joyce_ramble.csv  nsfg_preg.csv
 
 ## Percentiles and CDFs
 
-If you have taken a standardized test, you probably got your results in the form of a raw score and a *percentile rank*. In this context, the percentile rank is the percentage of people who got the same score as you or lower. To understand percentiles and percentile ranks, let's consider an example based on running speeds.
+If you have taken a standardized test, you probably got your results in the form of a raw score and a *percentile rank*. The percentile rank is the percentage of people who got the same score as you or lower.
 
 ### Exercise 1
 
-Add a chunk that reads `data/james_joyce_ramble.csv` into a tibble named `results`, keeping the message about column types out of the rendered page, and prints `results`. Render.
+Add a chunk that reads `data/james_joyce_ramble.csv` into `results`, without the column-type message, and prints it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -143,7 +143,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-1
 #| echo: false
 learnr2::question(
-  "Add a chunk that reads data/james_joyce_ramble.csv into a tibble named results, keeping the message about column types out of the rendered page, and prints results. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a chunk that reads data/james_joyce_ramble.csv into results, without the column-type message, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -165,7 +165,7 @@ results
 
 ### Exercise 2
 
-Some years ago the book's author ran this race, and finished in 42:44. Replace the line that prints `results` with code that shows the row of the runner whose `nettime` is `42:44`. Render.
+The book's author, Allen Downey, ran this race and finished in 42:44. Replace the printing with Downey's row of `results`: the runner whose `nettime` is 42:44. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -173,7 +173,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-2
 #| echo: false
 learnr2::question(
-  "Some years ago the book's author ran this race, and finished in 42:44. Replace the line that prints results with code that shows the row of the runner whose nettime is 42:44. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "The book's author, Allen Downey, ran this race and finished in 42:44. Replace the printing with Downey's row of results: the runner whose nettime is 42:44. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -192,11 +192,11 @@ results |>
 
 ###
 
-The `division` column indicates the division each runner was in, identified by gender and age range: Downey was in the M4049 division, which includes male runners aged 40 to 49. `div_tot` gives his place in that division, 26th of 256, and `place` his place in the whole field, 97th.
+The `division` column gives each runner's sex and age group. Downey ran in M4049, for men aged 40 to 49, and placed 97th in the whole field.
 
 ### Exercise 3
 
-Replace the code that shows Downey's row with code that saves his `mph` as `my_speed`, and then prints `my_speed`. Render.
+Replace that code with code that saves Downey's `mph` as `my_speed`, and prints it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -204,7 +204,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-3
 #| echo: false
 learnr2::question(
-  "Replace the code that shows Downey's row with code that saves his mph as my_speed, and then prints my_speed. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace that code with code that saves Downey's mph as my_speed, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -226,11 +226,11 @@ my_speed
 
 ###
 
-The race results give each runner's pace in minutes per mile, and `mph` converts it to a speed: Downey's pace of 6 minutes 53 seconds a mile is 8.72 miles per hour. Faster runners have higher speeds, so a runner's percentile rank is the percentage of runners at that speed or slower.
+Downey's speed is 8.72 miles per hour, a pace of 6 minutes 53 seconds a mile. Faster runners have higher speeds, so a runner's percentile rank is the percentage of runners at that speed or slower.
 
 ### Exercise 4
 
-Delete the line that prints `my_speed`, so that the chunk only reads the data and saves the speed. Start a new chunk that counts the runners at `my_speed` or slower, and calculates what percentage of all the runners they are. Render.
+Remove the line that prints `my_speed`. In a new chunk, count the runners at `my_speed` or slower, and the percentage of all the runners they make up. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -238,7 +238,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-4
 #| echo: false
 learnr2::question(
-  "Delete the line that prints my_speed, so that the chunk only reads the data and saves the speed. Start a new chunk that counts the runners at my_speed or slower, and calculates what percentage of all the runners they are. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Remove the line that prints my_speed. In a new chunk, count the runners at my_speed or slower, and the percentage of all the runners they make up. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -290,7 +290,7 @@ In his division, Downey's percentile rank is 90.2%, lower than his 94.1% in the 
 
 ### Exercise 6
 
-Going in the other direction, we can start with a percentile rank and find the value that goes with it. Replace the code in that chunk so that it finds the slowest speed in the M4049 division whose percentile rank in the division is at least 90%. Render.
+Go the other way: find the slowest speed in the M4049 division whose percentile rank in the division is at least 90%. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -298,7 +298,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-6
 #| echo: false
 learnr2::question(
-  "Going in the other direction, we can start with a percentile rank and find the value that goes with it. Replace the code in that chunk so that it finds the slowest speed in the M4049 division whose percentile rank in the division is at least 90%. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Go the other way: find the slowest speed in the M4049 division whose percentile rank in the division is at least 90%. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -320,7 +320,7 @@ When we look up a percentile rank, the corresponding value is called a *percenti
 
 ### Exercise 7
 
-Some years after that race, Downey moved up to the M5059 division. Replace the code in that chunk so that it finds how fast he would have to run to have the same percentile rank, 90.2%, in his new division: the slowest speed in M5059 whose percentile rank in the division is at least 90.2%. Render.
+Years later, Downey moved up to the M5059 division. Find how fast he would have to run there to keep his percentile rank of 90.2%: the slowest speed in M5059 whose percentile rank is at least 90.2%. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -328,7 +328,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-7
 #| echo: false
 learnr2::question(
-  "Some years after that race, Downey moved up to the M5059 division. Replace the code in that chunk so that it finds how fast he would have to run to have the same percentile rank, 90.2%, in his new division: the slowest speed in M5059 whose percentile rank in the division is at least 90.2%. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Years later, Downey moved up to the M5059 division. Find how fast he would have to run there to keep his percentile rank of 90.2%: the slowest speed in M5059 whose percentile rank is at least 90.2%. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -376,13 +376,11 @@ results |>
 
 ###
 
-He finished in 46:05 and came in 17th out of 171 people in his division. At the same percentile rank, the runner ten years older finished 3 minutes 21 seconds behind Downey's 42:44.
+This runner finished in 46:05. At the same percentile rank, a runner ten years older finished 3 minutes 21 seconds behind Downey's 42:44.
 
 ### Exercise 9
 
-A *cumulative distribution function*, or CDF, is another way to describe the distribution of a set of values, along with a frequency table or PMF. Given a value x, the CDF computes the fraction of values less than or equal to x.
-
-Replace the code in that chunk so that it creates the CDF of all the runners' speeds, as a function named `speed_cdf`, and then evaluates `speed_cdf` at `my_speed`. Render.
+A *cumulative distribution function*, or CDF, gives the fraction of values less than or equal to a given value. Create the CDF of all the runners' speeds as a function named `speed_cdf`, and evaluate it at `my_speed`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -390,7 +388,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-9
 #| echo: false
 learnr2::question(
-  "A cumulative distribution function, or CDF, is another way to describe the distribution of a set of values, along with a frequency table or PMF. Given a value x, the CDF computes the fraction of values less than or equal to x. Replace the code in that chunk so that it creates the CDF of all the runners' speeds, as a function named speed_cdf, and then evaluates speed_cdf at my_speed. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "A cumulative distribution function, or CDF, gives the fraction of values less than or equal to a given value. Create the CDF of all the runners' speeds as a function named speed_cdf, and evaluate it at my_speed. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -408,11 +406,11 @@ speed_cdf(my_speed)
 
 ###
 
-So that's one way to think about the CDF: given a value, it computes something like a percentile rank, except that it's a proportion between 0 and 1 rather than a percentage between 0 and 100. At Downey's speed it is 0.941, his percentile rank of 94.1%.
+The CDF is like a percentile rank, but as a proportion between 0 and 1 rather than a percentage. At Downey's speed it is 0.941, his percentile rank of 94.1%.
 
 ### Exercise 10
 
-Replace the code in that chunk so that it computes the inverse of the CDF at 0.5: the slowest speed at which the CDF of all the runners' speeds reaches 0.5. Render.
+Replace that code with the inverse of the CDF at 0.5: the slowest speed at which the CDF of all the runners' speeds reaches 0.5. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -420,7 +418,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: percentiles-and-cdfs-10
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it computes the inverse of the CDF at 0.5: the slowest speed at which the CDF of all the runners' speeds reaches 0.5. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace that code with the inverse of the CDF at 0.5: the slowest speed at which the CDF of all the runners' speeds reaches 0.5. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -436,7 +434,7 @@ quantile(results$mph, 0.5, type = 1)
 
 ###
 
-If you have a proportion and you use the inverse CDF to find the corresponding value, the result is called a *quantile*, so the inverse CDF is sometimes called the quantile function. Half the field ran 6.70 mph or slower, a pace of 8 minutes 57 seconds a mile.
+The value the inverse CDF returns for a proportion is called a *quantile*, so the inverse CDF is also called the quantile function. Half the field ran 6.70 mph or slower.
 
 ### Exercise 11
 
@@ -469,11 +467,11 @@ results |>
 
 ###
 
-The cumulative distribution function is defined for all numbers, not just the ones that appear in the sequence. For the five values 1, 2, 2, 3, and 5, it steps up to 0.2 at 1, 0.6 at 2, 0.8 at 3, and 1 at 5, and in between, at 4, it stays at 0.8.
+The CDF is defined for every number, not just the speeds that appear in the data. Between two observed speeds it stays flat, which is why the plot is a staircase.
 
 ### Exercise 12
 
-Improve the plot. Add a dotted vertical line at Downey's speed, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states his percentile rank, and a caption giving the number of runners and the source. Give it a minimal theme. Render.
+Improve the plot. Mark Downey's speed with a dotted vertical line, and show the y-axis as percentages. Add a title, axis labels, a subtitle stating his percentile rank, a caption with the number of runners and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -481,7 +479,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: percentiles-and-cdfs-12
 #| echo: false
 learnr2::question(
-  "Improve the plot. Add a dotted vertical line at Downey's speed, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states his percentile rank, and a caption giving the number of runners and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Mark Downey's speed with a dotted vertical line, and show the y-axis as percentages. Add a title, axis labels, a subtitle stating his percentile rank, a caption with the number of runners and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -510,9 +508,34 @@ results |>
 
 ###
 
-The curve climbs steeply through the middle half of the field, between the 25th and 75th percentiles, 6.06 and 7.55 mph. Above 9 mph it flattens out slowly, because a few fast runners, up to 12.1 mph, stretch the right tail farther than the slow runners stretch the left.
+The curve climbs steeply through the middle half of the field, between 6.06 and 7.55 mph. Above 9 mph it flattens slowly, because a few fast runners stretch the right tail farther than slow runners stretch the left.
 
 ### Exercise 13
+
+Describe what this graphic shows.
+
+```{r}
+#| label: percentiles-and-cdfs-13
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+It shows the CDF of the speeds of the 1,633 runners in the James Joyce Ramble, with a dotted line at Downey's speed of 8.7 mph. He ran as fast as or faster than 94% of the field.
+
+###
+
+The rise of a CDF between two speeds is the fraction of runners between them. From 6.06 to 7.55 mph the curve rises by half, so half the field ran at speeds in that range.
+
+### Exercise 14
 
 Commit `analysis.qmd` with the message below, and push.
 
@@ -523,7 +546,7 @@ Find percentile ranks in a 10K race
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: percentiles-and-cdfs-13
+#| label: percentiles-and-cdfs-14
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Find percentile ranks in a 10K race In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -541,15 +564,15 @@ learnr2::question(
 
 ###
 
-If you have a quantile and you use the CDF to find the corresponding proportion, the result doesn't really have a name, strangely. Most often, it is just called a "cumulative probability".
+The proportion that the CDF returns for a value doesn't really have a name. Most often, it is just called a "cumulative probability."
 
 ## Robust statistics and comparing CDFs
 
-The mean, the standard deviation, and skewness all have one drawback: they are sensitive to outliers. A single extreme value in a dataset can have a large effect on mean, standard deviation, and skewness. CDFs, and statistics based on percentiles, are much less sensitive, which makes them especially useful for comparing distributions.
+The mean, the standard deviation, and skewness are sensitive to outliers. CDFs, and statistics based on percentiles, are much less sensitive, which makes them especially useful for comparing distributions.
 
 ### Exercise 1
 
-Start a new chunk that reads `data/nsfg_preg.csv` into a tibble named `preg`, keeping the message about column types out of the rendered page, and prints `preg`. Render.
+Start a new chunk that reads `data/nsfg_preg.csv` into `preg`, without the column-type message, and prints it. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -557,7 +580,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-1
 #| echo: false
 learnr2::question(
-  "Start a new chunk that reads data/nsfg_preg.csv into a tibble named preg, keeping the message about column types out of the rendered page, and prints preg. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Start a new chunk that reads data/nsfg_preg.csv into preg, without the column-type message, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -575,11 +598,11 @@ preg
 
 ###
 
-`preg` holds the same 13 variables for all 13,593 pregnancies in the National Survey of Family Growth (NSFG) as in the Exploratory Data Analysis tutorial, with none of the data cleaning done. Recall that birth weight is recorded in two columns, one for the pounds and one for the ounces.
+`preg` holds all 13,593 pregnancies of the National Survey of Family Growth (NSFG), with none of the cleaning done. Birth weight is recorded in two columns, one for the pounds and one for the ounces.
 
 ### Exercise 2
 
-Delete the line that prints `preg`, so that the chunk only reads the data. Start a new chunk that counts the pregnancies with each value of `birthwgt_lb`, including missing values, and shows every row. Render.
+Remove the line that prints `preg`. In a new chunk, count the pregnancies at each value of `birthwgt_lb`, including missing values, and print every row. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -587,7 +610,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-2
 #| echo: false
 learnr2::question(
-  "Delete the line that prints preg, so that the chunk only reads the data. Start a new chunk that counts the pregnancies with each value of birthwgt_lb, including missing values, and shows every row. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Remove the line that prints preg. In a new chunk, count the pregnancies at each value of birthwgt_lb, including missing values, and print every row. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -605,13 +628,11 @@ preg |>
 
 ###
 
-The `birthwgt_lb` column includes the special values 97, 98, and 99, which indicate missing data, and also the value 51, which has to be a mistake. `birthwgt_oz` includes the same special values: 1 of 97, 1 of 98, and 46 of 99.
+The special values 97, 98, and 99 in `birthwgt_lb` mean the weight is missing, and the value 51 has to be a mistake. The ounces column, `birthwgt_oz`, uses the same special codes.
 
 ### Exercise 3
 
-Now let's imagine two scenarios. In one scenario, we clean these variables by replacing the values 51, 97, 98, and 99 in `birthwgt_lb`, and 97, 98, and 99 in `birthwgt_oz`, with missing values, and then compute total weight in pounds. In the other scenario, we neglect to clean the data and accidentally compute the total weight with these bogus values.
-
-Replace the code in that chunk so that it computes both totals, `total_clean` and `total_bogus`, and then counts the values of each that are not missing. Render.
+Replace that code. Compute the total weight in pounds twice: once with the special codes set to missing, as `total_clean`, and once without cleaning, as `total_bogus`. Count the known values of each. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -619,7 +640,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-3
 #| echo: false
 learnr2::question(
-  "Now let's imagine two scenarios. In one scenario, we clean these variables by replacing the values 51, 97, 98, and 99 in birthwgt_lb, and 97, 98, and 99 in birthwgt_oz, with missing values, and then compute total weight in pounds. In the other scenario, we neglect to clean the data and accidentally compute the total weight with these bogus values. Replace the code in that chunk so that it computes both totals, total_clean and total_bogus, and then counts the values of each that are not missing. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace that code. Compute the total weight in pounds twice: once with the special codes set to missing, as total_clean, and once without cleaning, as total_bogus. Count the known values of each. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -640,11 +661,11 @@ preg |>
 
 ###
 
-The bogus dataset contains only 49 bogus values, which is about 0.5% of the data: 9,087 weights against 9,038. Most are a real number of pounds plus 99 ounces, which adds about 6 pounds, but three are far from the rest: 51.4, 103, and 104 pounds.
+Only 49 weights, about 0.5% of the data, are bogus. Most are a real number of pounds plus 99 ounces, which adds about 6 pounds.
 
 ### Exercise 4
 
-Reshape the two totals into a single column of weights, with a second column, `scenario`, that says whether each weight is `clean` or `bogus`, so that one summary can compute each statistic for both scenarios at once. Leave out missing weights, then calculate the number and the mean of the weights in each scenario. Render.
+Reshape the two totals into one column of weights, with a `scenario` column that says which total each came from. Leave out missing weights, and calculate the number and mean of the weights in each scenario. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -652,7 +673,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-4
 #| echo: false
 learnr2::question(
-  "Reshape the two totals into a single column of weights, with a second column, scenario, that says whether each weight is clean or bogus, so that one summary can compute each statistic for both scenarios at once. Leave out missing weights, then calculate the number and the mean of the weights in each scenario. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Reshape the two totals into one column of weights, with a scenario column that says which total each came from. Leave out missing weights, and calculate the number and mean of the weights in each scenario. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -716,7 +737,7 @@ The standard deviation of the bogus data, 2.10 pounds against 1.41, is off by al
 
 ### Exercise 6
 
-*Skewness* indicates whether a distribution is skewed left or right. It is the mean of the cubed deviations from the mean, divided by the mean of the squared deviations raised to the power 1.5. Add a column to that summary with the skewness of the weights, computed that way. Render.
+Add a column with the *skewness* of the weights, which says whether a distribution leans left or right: the mean cubed deviation from the mean, divided by the mean squared deviation to the power 1.5. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -724,7 +745,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-6
 #| echo: false
 learnr2::question(
-  "Skewness indicates whether a distribution is skewed left or right. It is the mean of the cubed deviations from the mean, divided by the mean of the squared deviations raised to the power 1.5. Add a column to that summary with the skewness of the weights, computed that way. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a column with the skewness of the weights, which says whether a distribution leans left or right: the mean cubed deviation from the mean, divided by the mean squared deviation to the power 1.5. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -753,13 +774,11 @@ preg |>
 
 ###
 
-The skewness of the bogus dataset, 22.3, is off by a factor of almost 40, and it has the wrong sign! The distribution of the valid data is slightly skewed to the left, as indicated by small negative skewness, -0.590, but with the outliers added it is strongly skewed to the right.
+The skewness of the bogus data, 22.3, is off by a factor of almost 40, and it has the wrong sign. The valid weights are slightly skewed to the left, -0.590, but the outliers make them strongly skewed to the right.
 
 ### Exercise 7
 
-These results show that a small number of outliers have a moderate effect on the mean, a strong effect on the standard deviation, and a disastrous effect on skewness. An alternative is to use statistics based on percentiles. The median, which is the 50th percentile, identifies a central point in a distribution, like the mean. The *interquartile range* (IQR), which is the difference between the 25th and 75th percentiles, quantifies the spread of the distribution, like the standard deviation.
-
-Add two columns to that summary: the median and the IQR of the weights. Render.
+Add two statistics based on percentiles: the median, which is the 50th percentile, and the *interquartile range* (IQR), the difference between the 25th and 75th percentiles. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -767,7 +786,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-7
 #| echo: false
 learnr2::question(
-  "These results show that a small number of outliers have a moderate effect on the mean, a strong effect on the standard deviation, and a disastrous effect on skewness. An alternative is to use statistics based on percentiles. The median, which is the 50th percentile, identifies a central point in a distribution, like the mean. The interquartile range (IQR), which is the difference between the 25th and 75th percentiles, quantifies the spread of the distribution, like the standard deviation. Add two columns to that summary: the median and the IQR of the weights. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add two statistics based on percentiles: the median, which is the 50th percentile, and the interquartile range (IQR), the difference between the 25th and 75th percentiles. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -798,11 +817,11 @@ preg |>
 
 ###
 
-The medians are identical, 7.38 pounds, and so are the IQRs, 1.62, so in this case the outliers have no effect on either. In general, outliers have a smaller effect on the median than on the mean, and less effect on the IQR than on the standard deviation.
+The medians are identical, 7.38 pounds, and so are the IQRs, 1.62. The outliers had a moderate effect on the mean, a strong effect on the standard deviation, and a disastrous effect on skewness, but none on these two.
 
 ### Exercise 8
 
-The *quartile skewness* uses the quartiles of the distribution (25th, 50th, and 75th percentiles) to quantify the skewness. It is the midpoint of the 25th and 75th percentiles minus the median, divided by the semi-IQR, which is half of the IQR. Add a column to that summary with the quartile skewness of the weights. Render.
+Add a column with the *quartile skewness*: the midpoint of the 25th and 75th percentiles minus the median, divided by half the IQR. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -810,7 +829,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: robust-statistics-and-comparing-cdfs-8
 #| echo: false
 learnr2::question(
-  "The quartile skewness uses the quartiles of the distribution (25th, 50th, and 75th percentiles) to quantify the skewness. It is the midpoint of the 25th and 75th percentiles minus the median, divided by the semi-IQR, which is half of the IQR. Add a column to that summary with the quartile skewness of the weights. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Add a column with the quartile skewness: the midpoint of the 25th and 75th percentiles minus the median, divided by half the IQR. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -847,24 +866,40 @@ The small number of outliers has no effect on the quartile skewness either, -0.0
 
 ### Exercise 9
 
-CDFs are especially useful for comparing distributions, such as the birth weights of first babies and others.
-
-Start a new chunk that creates a tibble named `preg_clean` from `preg`, in which:
-
-- `agepreg` is in years,
-- the values 51, 97, 98, and 99 in `birthwgt_lb` are missing values,
-- the values 97, 98, and 99 in `birthwgt_oz` are missing values, and
-- a new column, `totalwgt_lb`, combines pounds and ounces into a single weight in pounds.
-
-Then, for the live births with a known `totalwgt_lb`, calculate the number and the mean weight of first babies (a `birthord` of 1) and of others, labeled `"First Babies"` and `"Others"`. Render.
-
-In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+In your own words, what does it mean for a statistic to be robust?
 
 ```{r}
 #| label: robust-statistics-and-comparing-cdfs-9
 #| echo: false
 learnr2::question(
-  "CDFs are especially useful for comparing distributions, such as the birth weights of first babies and others. Start a new chunk that creates a tibble named preg_clean from preg, in which: agepreg is in years, the values 51, 97, 98, and 99 in birthwgt_lb are missing values, the values 97, 98, and 99 in birthwgt_oz are missing values, and a new column, totalwgt_lb, combines pounds and ounces into a single weight in pounds. Then, for the live births with a known totalwgt_lb, calculate the number and the mean weight of first babies (a birthord of 1) and of others, labeled \"First Babies\" and \"Others\". Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "In your own words, what does it mean for a statistic to be robust?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A robust statistic changes little when the data contain outliers or errors. The median, the IQR, and the quartile skewness are robust, while the mean, the standard deviation, and skewness are not.
+
+###
+
+Robust statistics hide errors as well as resist them. The median and IQR gave no sign of the 49 bogus weights, so they are no substitute for checking the data.
+
+### Exercise 10
+
+CDFs are especially useful for comparing distributions. Start a new chunk that cleans `preg` into `preg_clean`, as in the Exploratory Data Analysis tutorial. For live births with a known `totalwgt_lb`, calculate the number and mean weight of first babies and of others. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: robust-statistics-and-comparing-cdfs-10
+#| echo: false
+learnr2::question(
+  "CDFs are especially useful for comparing distributions. Start a new chunk that cleans preg into preg_clean, as in the Exploratory Data Analysis tutorial. For live births with a known totalwgt_lb, calculate the number and mean weight of first babies and of others. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -873,7 +908,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-9-answer
+#| label: robust-statistics-and-comparing-cdfs-10-answer
 #| echo: true
 preg_clean <- preg |>
   mutate(agepreg = agepreg / 100,
@@ -888,21 +923,23 @@ preg_clean |>
   summarize(n = n(), mean = mean(totalwgt_lb), .by = birth)
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
-It looks like first babies are a little lighter on average, 7.20 pounds against 7.33. But there are several ways a difference like that could happen: for example, there might be a small number of first babies who are especially light, or a small number of other babies who are especially heavy.
+First babies are a little lighter on average, 7.20 pounds against 7.33. A difference like that could come from a few especially light first babies, or a few especially heavy others.
 
-### Exercise 10
+### Exercise 11
 
-Delete the lines that calculate the means, so that the chunk only creates `preg_clean`. Start a new chunk with a bar chart of the PMFs of the weights of first babies and of others: for each group, the proportion of its babies at each weight, with the two groups' bars side by side. Render.
+Remove the summary, so that the chunk only creates `preg_clean`. In a new chunk, make a bar chart of the PMFs of the weights of first babies and of others, side by side. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-10
+#| label: robust-statistics-and-comparing-cdfs-11
 #| echo: false
 learnr2::question(
-  "Delete the lines that calculate the means, so that the chunk only creates preg_clean. Start a new chunk with a bar chart of the PMFs of the weights of first babies and of others: for each group, the proportion of its babies at each weight, with the two groups' bars side by side. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Remove the summary, so that the chunk only creates preg_clean. In a new chunk, make a bar chart of the PMFs of the weights of first babies and of others, side by side. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -913,7 +950,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-10-answer
+#| label: robust-statistics-and-comparing-cdfs-11-answer
 #| echo: true
 #| fig-alt: "Bar chart of the proportion of babies at each birth weight, with red bars for first babies and teal bars for others, side by side. Hundreds of thin bars run from about 0 to 15 pounds, with jagged peaks and valleys between about 5 and 10 pounds, so the two groups are hard to tell apart."
 preg_clean |>
@@ -928,19 +965,19 @@ preg_clean |>
 
 ###
 
-There are many peaks and valleys, and some apparent differences, but it is hard to tell which of these features are meaningful. Also, it is hard to see overall patterns: it is not visually apparent which distribution has the higher mean.
+There are many peaks and valleys, and some apparent differences, but it is hard to tell which of them are meaningful. It is also not visually apparent which distribution has the higher mean.
 
-### Exercise 11
+### Exercise 12
 
-A good alternative is to plot the CDFs. Replace the bar chart with a plot of the CDFs of the weights of first babies and of others, as two lines in different colors. Render.
+A good alternative is to plot the CDFs. Replace the bar chart with the CDFs of the two groups' weights, as two lines in different colors. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-11
+#| label: robust-statistics-and-comparing-cdfs-12
 #| echo: false
 learnr2::question(
-  "A good alternative is to plot the CDFs. Replace the bar chart with a plot of the CDFs of the weights of first babies and of others, as two lines in different colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "A good alternative is to plot the CDFs. Replace the bar chart with the CDFs of the two groups' weights, as two lines in different colors. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -951,7 +988,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-11-answer
+#| label: robust-statistics-and-comparing-cdfs-12-answer
 #| echo: true
 #| fig-alt: "Step plot of the CDFs of totalwgt_lb, a red line for first babies and a teal line for others. The two curves have the same S shape, and the red curve sits just to the left of the teal one between about 6 and 10 pounds."
 preg_clean |>
@@ -964,19 +1001,19 @@ preg_clean |>
 
 ###
 
-This figure makes the shape of the distributions, and the differences between them, much clearer. The curve for first babies is consistently to the left of the curve for others, which indicates that first babies are slightly lighter throughout the distribution, with a larger discrepancy above the midpoint.
+This figure makes the shape of the distributions, and the differences between them, much clearer. The curve for first babies is consistently to the left of the curve for others, so first babies are slightly lighter throughout the distribution, most of all above the midpoint.
 
-### Exercise 12
+### Exercise 13
 
-Improve the plot. Show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Remove the legend title. Give it a minimal theme. Render.
+Improve the plot. Show the y-axis as percentages, and drop the legend title. Add a title, axis labels, a subtitle stating the main finding, a caption with the number of babies and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-12
+#| label: robust-statistics-and-comparing-cdfs-13
 #| echo: false
 learnr2::question(
-  "Improve the plot. Show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of babies and the source. Remove the legend title. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Show the y-axis as percentages, and drop the legend title. Add a title, axis labels, a subtitle stating the main finding, a caption with the number of babies and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -987,7 +1024,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: robust-statistics-and-comparing-cdfs-12-answer
+#| label: robust-statistics-and-comparing-cdfs-13-answer
 #| echo: true
 #| fig-alt: "Step plot of the CDFs of birth weight in pounds, a red line for first babies and a teal line for others, with the y-axis from 0% to 100%. The red curve sits just to the left of the teal one between about 6 and 10 pounds: first babies are slightly lighter throughout the distribution."
 preg_clean |>
@@ -1008,15 +1045,36 @@ preg_clean |>
 
 ###
 
-At the median, first babies weighed 7.31 pounds and others 7.38, but at the 75th percentile the gap is three times as large, 8.00 pounds against 8.19. A CDF shows every percentile at once, so any of these comparisons can be read straight off the plot.
+At the 75th percentile, first babies weighed 8.00 pounds and others 8.19, a gap three times as large as at the median. A CDF shows every percentile at once, so comparisons like these can be read straight off the plot.
+
+### Exercise 14
+
+Describe what this graphic shows.
+
+```{r}
+#| label: robust-statistics-and-comparing-cdfs-14
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
 
 ###
 
-The bar chart's problems can be mitigated by binning the data: dividing the range of quantities into non-overlapping intervals and counting the number of quantities in each bin. Binning can be useful, but it is tricky to get the size of the bins right: if they are big enough to smooth out noise, they might also smooth out useful information.
+It shows the CDFs of birth weight for first babies and others, from 9,038 live births. The curve for first babies sits just to the left of the other curve, so first babies are slightly lighter throughout the distribution.
+
+###
+
+The bar chart's problems can be eased by *binning*: grouping the weights into intervals and counting each one. But bins big enough to smooth out noise might also smooth out useful information, and a CDF needs no bins.
 
 ## Summary
 
-This tutorial covered [Chapter 4: Cumulative Distribution Functions](https://allendowney.github.io/ThinkStats/chap04.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to compute percentile ranks and percentiles, how a cumulative distribution function (CDF) and its inverse connect the two, why the median and the interquartile range resist outliers that distort the mean, the standard deviation, and skewness, and how CDFs make two distributions easy to compare.
+This tutorial covered [Chapter 4: Cumulative Distribution Functions](https://allendowney.github.io/ThinkStats/chap04.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You computed percentile ranks and percentiles, saw why statistics based on percentiles resist outliers, and compared distributions with cumulative distribution functions (CDFs).
 
 R's [help page for `quantile()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/quantile.html) describes its nine definitions of a percentile, including type 1, the inverse of the CDF, which this tutorial used. The **[ggplot2](https://ggplot2.tidyverse.org/)** reference for [`stat_ecdf()`](https://ggplot2.tidyverse.org/reference/stat_ecdf.html) shows more ways to draw a CDF.
 
@@ -1076,7 +1134,7 @@ https://your-github-username.github.io/cumulative-distributions/
 
 ###
 
-That method works because the percentile ranks of a random sample from a distribution are spread evenly, so their CDF is close to a straight line. In any distribution, the proportion with percentile rank less than 50% is 0.5, the proportion with percentile rank less than 90% is 0.9, and so on.
+That works because the percentile ranks of a random sample are spread evenly between 0 and 1, whatever the distribution. Half of them are below 50%, and 90% of them are below 90%.
 
 ## Your Answers
 

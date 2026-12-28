@@ -34,7 +34,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 10: Least Squares](https://allendowney.github.io/ThinkStats/chap10.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to fit a straight line to data by least squares, how to measure the errors of its predictions with residuals, the mean squared error, and the coefficient of determination, how to show the uncertainty in a fitted line by bootstrapping, and how transforming a variable can make a straight line fit better.
+This tutorial covers [Chapter 10: Least Squares](https://allendowney.github.io/ThinkStats/chap10.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You will learn how to fit a straight line to data by least squares, measure the errors of its predictions, show its uncertainty by bootstrapping, and make it fit better by transforming a variable. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -72,7 +72,7 @@ analysis_files
 
 ###
 
-This tutorial and the next introduce the idea of fitting a model to data. In this context, a *model* consists of a mathematical description of the relationship between variables -- like a straight line -- and a description of random variation -- like a normal distribution.
+When we fit a model to data, the *model* consists of a mathematical description of the relationship between variables, like a straight line, and a description of random variation, like a normal distribution.
 
 ### Exercise 2
 
@@ -100,7 +100,7 @@ library(broom)
 
 ###
 
-`lm()`, which fits the lines in this tutorial, comes with R itself, in the **[stats](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)** package. **broom** turns a fitted model into tibbles, with one row for each coefficient or one row for the whole model, and belongs to **[tidymodels](https://www.tidymodels.org/)**, a family of packages for fitting many kinds of models with one consistent interface.
+`lm()`, which fits the lines in this tutorial, comes with R itself, in the **[stats](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)** package. **broom** turns a fitted model into tibbles and belongs to **[tidymodels](https://www.tidymodels.org/)**, a family of packages for fitting many kinds of models with one consistent interface.
 
 ### Exercise 3
 
@@ -131,7 +131,7 @@ brfss.csv.gz  penguins_raw.csv
 
 ###
 
-`penguins_raw.csv` is the file of penguin measurements you used in the Estimation tutorial, and `brfss.csv.gz` is the extract of the Behavioral Risk Factor Surveillance System (BRFSS) from the Modeling Distributions tutorial. When we say that a model fits data, we usually mean that it minimizes errors, which are the distances between the model and the data.
+`penguins_raw.csv` comes from the Estimation tutorial, and `brfss.csv.gz`, from the Behavioral Risk Factor Surveillance System (BRFSS), from the Modeling Distributions tutorial. When we say that a model fits data, we usually mean that it minimizes errors, which are the distances between the model and the data.
 
 ## Least squares fit
 
@@ -198,7 +198,7 @@ adelie
 
 ###
 
-The dataset includes measurements of 151 Adélie penguins with a known weight, one fewer than the 152 in the file, because one was never weighed. Now suppose we know the flipper length of an Adélie penguin -- let's see how well we can predict its weight.
+The dataset includes measurements of 151 Adélie penguins with a known weight, one fewer than the 152 in the file, because one was never weighed.
 
 ### Exercise 3
 
@@ -260,13 +260,13 @@ adelie |>
 
 ###
 
-The correlation is about 0.47, so penguins with longer flippers tend to be heavier. That's useful because it means we can guess a penguin's weight more accurately if we know its flipper length -- but correlation alone doesn't tell us how to make those guesses.
+The correlation is about 0.47, so penguins with longer flippers tend to be heavier. But correlation alone doesn't tell us how to guess a penguin's weight from its flipper length.
 
 ### Exercise 5
 
-For that, we need to choose a *line of best fit*. There are many ways to define the "best" line, but for data like this a common choice is a *linear least squares* fit, which is the straight line that minimizes the mean squared error (MSE). Finding it is called *linear regression*, and R's function for it is `lm()`, short for linear model.
+For that, we need to choose a *line of best fit*. There are many ways to define the "best" line, but for data like this a common choice is a *linear least squares* fit, which is the straight line that minimizes the mean squared error (MSE). Finding it is called *linear regression*.
 
-Replace the code in that chunk so that it fits a least squares line of `Body Mass (g)` as a function of `Flipper Length (mm)`, saves it as `fit`, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render.
+Replace the code in that chunk so that it fits a least squares line of `Body Mass (g)` as a function of `Flipper Length (mm)`, saves it as `fit`, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -274,7 +274,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-5
 #| echo: false
 learnr2::question(
-  "For that, we need to choose a line of best fit. There are many ways to define the \"best\" line, but for data like this a common choice is a linear least squares fit, which is the straight line that minimizes the mean squared error (MSE). Finding it is called linear regression, and R's function for it is lm(), short for linear model. Replace the code in that chunk so that it fits a least squares line of Body Mass (g) as a function of Flipper Length (mm), saves it as fit, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "For that, we need to choose a line of best fit. There are many ways to define the \"best\" line, but for data like this a common choice is a linear least squares fit, which is the straight line that minimizes the mean squared error (MSE). Finding it is called linear regression. Replace the code in that chunk so that it fits a least squares line of Body Mass (g) as a function of Flipper Length (mm), saves it as fit, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to one. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -294,7 +294,7 @@ tidy(fit, conf.int = TRUE) |>
 
 ###
 
-The slope is about 32.8, which means that each additional millimeter of flipper length is associated with an additional 32.8 grams of body weight. The intercept is -2535.8 grams, which might seem nonsensical, since a measured weight can't be negative, but it is the line's value at a flipper length of 0 mm, far from the 172 to 210 mm of these penguins.
+The slope is about 32.8, which means that each additional millimeter of flipper length is associated with an additional 32.8 grams of body weight. The intercept, -2535.8 grams, is the line's value at a flipper length of 0 mm, far from the flippers of these penguins.
 
 ### Exercise 6
 
@@ -328,13 +328,13 @@ adelie |>
 
 ###
 
-As expected, the fitted line goes through the center of the data and follows the trend. And some of the predictions are accurate -- but many of the data points are far from the line.
+As expected, the fitted line goes through the center of the data and follows the trend. But many of the data points are far from the line.
 
 ### Exercise 7
 
 In natural language, a *prediction* usually pertains to something happening in the future, but in the context of regression, the points on the fitted line are also called predictions. The prediction error, which is the vertical distance of each point from the line, is called a *residual*.
 
-Replace the plot in that chunk with `adelie` plus two new columns: `predicted`, the point on the fitted line for each penguin's flipper length, and `residual`, its actual body mass minus the predicted one. Render.
+Replace the plot in that chunk with `adelie` plus two new columns: each penguin's predicted body mass, and its residual. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -342,7 +342,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-7
 #| echo: false
 learnr2::question(
-  "In natural language, a prediction usually pertains to something happening in the future, but in the context of regression, the points on the fitted line are also called predictions. The prediction error, which is the vertical distance of each point from the line, is called a residual. Replace the plot in that chunk with adelie plus two new columns: predicted, the point on the fitted line for each penguin's flipper length, and residual, its actual body mass minus the predicted one. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "In natural language, a prediction usually pertains to something happening in the future, but in the context of regression, the points on the fitted line are also called predictions. The prediction error, which is the vertical distance of each point from the line, is called a residual. Replace the plot in that chunk with adelie plus two new columns: each penguin's predicted body mass, and its residual. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -360,7 +360,7 @@ adelie |>
 
 ###
 
-The flipper length of the first penguin is 181 mm and the predicted body mass is 3407 grams. The actual mass of this penguin is 3750 grams, and the residual -- after subtracting away the prediction -- is 343 grams.
+The first penguin's predicted body mass is 3407 grams. Its actual mass is 3750 grams, so its residual is 343 grams.
 
 ### Exercise 8
 
@@ -397,7 +397,7 @@ By itself, this number, 163,099 grams squared, doesn't mean very much. If you di
 
 If we always guess the mean, the prediction errors are the deviations from the mean, and the MSE is the mean squared deviation, which is the variance. The ratio of the two MSEs, subtracted from 1, is the *coefficient of determination*, but because it is denoted $R^2$, most people call it "R squared".
 
-Add three columns to that summary: `mse_mean`, the MSE if we always guess the mean body mass, `r_squared`, 1 minus the ratio of `mse` to `mse_mean`, and `cor_squared`, the square of the correlation of flipper length and body mass. Render.
+Add three numbers to that summary: the MSE if we always guess the mean body mass, $R^2$, and the square of the correlation of flipper length and body mass. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -405,7 +405,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-9
 #| echo: false
 learnr2::question(
-  "If we always guess the mean, the prediction errors are the deviations from the mean, and the MSE is the mean squared deviation, which is the variance. The ratio of the two MSEs, subtracted from 1, is the coefficient of determination, but because it is denoted R², most people call it \"R squared\". Add three columns to that summary: mse_mean, the MSE if we always guess the mean body mass, r_squared, 1 minus the ratio of mse to mse_mean, and cor_squared, the square of the correlation of flipper length and body mass. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "If we always guess the mean, the prediction errors are the deviations from the mean, and the MSE is the mean squared deviation, which is the variance. The ratio of the two MSEs, subtracted from 1, is the coefficient of determination, but because it is denoted R², most people call it \"R squared\". Add three numbers to that summary: the MSE if we always guess the mean body mass, R², and the square of the correlation of flipper length and body mass. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -425,13 +425,13 @@ adelie |>
 
 ###
 
-In the example, $R^2$ is about 0.22, which means that the fitted line reduces MSE by 22%. As you might guess based on the notation, $r^2 = R^2$: the correlation, 0.468, squared is the same 0.219, which **broom** reports as `r.squared`.
+In the example, $R^2$ is about 0.22, which means that the fitted line reduces MSE by 22%. As the notation suggests, it is also the square of the correlation, 0.468.
 
 ### Exercise 10
 
-Minimizing MSE is nice, but it's not the only definition of "best": we could minimize the absolute values of the errors instead, or a cost that treats guessing too high differently from guessing too low. But the least squares fit is much more widely used than these alternatives, primarily because it is efficient to compute.
+Minimizing MSE is not the only definition of "best": we could minimize the absolute values of the errors instead. But the least squares fit is much more widely used, primarily because it is efficient to compute.
 
-Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both, rounded to one decimal place. Render.
+Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -439,7 +439,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-10
 #| echo: false
 learnr2::question(
-  "Minimizing MSE is nice, but it's not the only definition of \"best\": we could minimize the absolute values of the errors instead, or a cost that treats guessing too high differently from guessing too low. But the least squares fit is much more widely used than these alternatives, primarily because it is efficient to compute. Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both, rounded to one decimal place. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Minimizing MSE is not the only definition of \"best\": we could minimize the absolute values of the errors instead. But the least squares fit is much more widely used, primarily because it is efficient to compute. Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -461,13 +461,13 @@ adelie |>
 
 ###
 
-The formula gives the same slope, 32.8, and intercept, -2535.8, as `lm()`. Minimizing MSE made sense when computational efficiency was more important than choosing the method most appropriate to the problem at hand, but that's no longer the case, so it is worth considering whether squared residuals are the right thing to minimize.
+The formula gives the same slope, 32.8, and intercept, -2535.8, as `lm()`. Computational efficiency matters less than it once did, so it is worth considering whether squared residuals are the right thing to minimize.
 
 ### Exercise 11
 
-The slope and intercept are estimates based on a sample. Like other estimates, they are vulnerable to non-representative sampling, measurement error, and variability due to random sampling. One way to quantify the effect of random sampling is a kind of resampling called *bootstrapping*: we'll treat the sample as if it were the whole population and draw new samples, with replacement, from the observed data.
+The slope and intercept are estimates based on a sample, so they vary from sample to sample. One way to quantify that is *bootstrapping*: we treat the sample as if it were the whole population and draw new samples, with replacement, from the observed data.
 
-Replace the code in that chunk so that it sets the random seed to 1 and creates a tibble named `resamples`, holding 1,001 bootstrap samples of `adelie`, each of which draws 151 rows from `adelie` with replacement. Give it one row for each penguin drawn, with a column `sample` that numbers the samples from 1 to 1,001. Print `resamples`. Render.
+Replace the code in that chunk so that it sets the random seed to 1 and creates `resamples`, holding 1,001 bootstrap samples of `adelie`, with a `sample` column that numbers them. Print `resamples`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -475,7 +475,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-11
 #| echo: false
 learnr2::question(
-  "The slope and intercept are estimates based on a sample. Like other estimates, they are vulnerable to non-representative sampling, measurement error, and variability due to random sampling. One way to quantify the effect of random sampling is a kind of resampling called bootstrapping: we'll treat the sample as if it were the whole population and draw new samples, with replacement, from the observed data. Replace the code in that chunk so that it sets the random seed to 1 and creates a tibble named resamples, holding 1,001 bootstrap samples of adelie, each of which draws 151 rows from adelie with replacement. Give it one row for each penguin drawn, with a column sample that numbers the samples from 1 to 1,001. Print resamples. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "The slope and intercept are estimates based on a sample, so they vary from sample to sample. One way to quantify that is bootstrapping: we treat the sample as if it were the whole population and draw new samples, with replacement, from the observed data. Replace the code in that chunk so that it sets the random seed to 1 and creates resamples, holding 1,001 bootstrap samples of adelie, with a sample column that numbers them. Print resamples. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -494,13 +494,15 @@ resamples <- map(1:1001, \(i) slice_sample(adelie, prop = 1, replace = TRUE)) |>
 resamples
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
 `resamples` has 151,151 rows, 151 for each of the 1,001 samples. Because the draws are made with replacement, a bootstrap sample usually holds some penguins more than once and leaves others out, so each sample gives a slightly different line.
 
 ### Exercise 12
 
-Delete the line that prints `resamples`, so that the chunk only creates it. Start a new chunk that computes the least squares slope of each sample, with the same formula as before, and then the standard error of the slope, which is the standard deviation of the 1,001 slopes, and a 90% confidence interval, from their 5th to their 95th percentile. Render.
+Delete the line that prints `resamples`, so that the chunk only creates it. Start a new chunk that computes the least squares slope of each sample, and then the standard error of the slope, which is the standard deviation of the 1,001 slopes, and a 90% confidence interval. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -508,7 +510,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-12
 #| echo: false
 learnr2::question(
-  "Delete the line that prints resamples, so that the chunk only creates it. Start a new chunk that computes the least squares slope of each sample, with the same formula as before, and then the standard error of the slope, which is the standard deviation of the 1,001 slopes, and a 90% confidence interval, from their 5th to their 95th percentile. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Delete the line that prints resamples, so that the chunk only creates it. Start a new chunk that computes the least squares slope of each sample, and then the standard error of the slope, which is the standard deviation of the 1,001 slopes, and a 90% confidence interval. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -531,13 +533,13 @@ resamples |>
 
 ###
 
-So we could report that the estimated slope is 32.8 grams / mm with a 90% CI [25.6, 40.4] grams / mm. The standard error we computed by resampling, 4.59, is a little smaller than the 5.1 that `lm()` computed from a formula based on some assumptions about the shape of the distribution, but the difference probably doesn't matter in practice.
+So we could report that the estimated slope is 32.8 grams / mm with a 90% CI [25.6, 40.4] grams / mm. The standard error from resampling, 4.59, is a little smaller than the 5.1 that `lm()` computed from a formula, but the difference probably doesn't matter in practice.
 
 ### Exercise 13
 
 Each time we resample the dataset, we get a different fitted line. To see how much variation there is in the lines, one option is to plot them all.
 
-Replace the code in that chunk with the scatter plot of `adelie`, and over it the least squares line of each of the first 101 bootstrap samples, partly transparent, with an alpha of 0.1. Render.
+Replace the code in that chunk with the scatter plot of `adelie`, and over it the least squares line of each of the first 101 bootstrap samples, partly transparent. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -545,7 +547,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: least-squares-fit-13
 #| echo: false
 learnr2::question(
-  "Each time we resample the dataset, we get a different fitted line. To see how much variation there is in the lines, one option is to plot them all. Replace the code in that chunk with the scatter plot of adelie, and over it the least squares line of each of the first 101 bootstrap samples, partly transparent, with an alpha of 0.1. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Each time we resample the dataset, we get a different fitted line. To see how much variation there is in the lines, one option is to plot them all. Replace the code in that chunk with the scatter plot of adelie, and over it the least squares line of each of the first 101 bootstrap samples, partly transparent. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -569,7 +571,7 @@ resamples |>
 
 ###
 
-Near the middle, the fitted lines are close together -- at the extremes, they are farther apart. Every least squares line passes through the mean flipper length and the mean body mass of its own sample, around 190 mm and 3,700 grams, so the lines pivot around that point.
+Near the middle, the fitted lines are close together, and at the extremes they are farther apart. Every least squares line passes through the mean flipper length and the mean body mass of its own sample, around 190 mm and 3,700 grams, so the lines pivot around that point.
 
 ### Exercise 14
 
@@ -612,9 +614,34 @@ resamples |>
 
 ###
 
-Another way to represent the variability of the fitted lines is to shade a 90% confidence interval for each predicted value, a band that is narrow in the middle and wide at the extremes, just like these lines. Flipper length tells us something about a penguin's weight, but with an $R^2$ of 0.22, most of the variation in weight is left unexplained.
+Flipper length tells us something about a penguin's weight, but with an $R^2$ of 0.22, most of the variation in weight is left unexplained.
 
 ### Exercise 15
+
+Describe what this graphic shows.
+
+```{r}
+#| label: least-squares-fit-15
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The graphic shows body mass against flipper length for 151 Adélie penguins, with 101 faint bootstrap fitted lines. Each extra millimeter of flipper goes with 32.8 more grams of body mass, with a 90% confidence interval of 25.6 to 40.4, and the lines fan out at the extremes.
+
+###
+
+Another way to represent the variability of the fitted lines is to shade a 90% confidence interval for each predicted value. That band is narrow in the middle and wide at the extremes, just like these lines.
+
+### Exercise 16
 
 Commit `analysis.qmd` with the message below, and push.
 
@@ -625,7 +652,7 @@ Fit body mass to flipper length
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: least-squares-fit-15
+#| label: least-squares-fit-16
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Fit body mass to flipper length In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -710,7 +737,7 @@ No adult is 999 cm tall: like 99999 for weight, 999 is the code for a missing he
 
 ### Exercise 3
 
-Replace the code in that chunk so that it creates a tibble named `brfss_clean` from `brfss`, in which the value 999 in `htm3` is a missing value, and the value 99999 in `wtkg2` is a missing value and the other values are converted to kilograms. Then count the respondents with both a known height and a known weight. Render.
+Replace the code in that chunk so that it creates `brfss_clean` from `brfss`, with the code 999 in `htm3` and 99999 in `wtkg2` set to missing, and `wtkg2` in kilograms. Then count the respondents with both a known height and a known weight. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -718,7 +745,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: transformation-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it creates a tibble named brfss_clean from brfss, in which the value 999 in htm3 is a missing value, and the value 99999 in wtkg2 is a missing value and the other values are converted to kilograms. Then count the respondents with both a known height and a known weight. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it creates brfss_clean from brfss, with the code 999 in htm3 and 99999 in wtkg2 set to missing, and wtkg2 in kilograms. Then count the respondents with both a known height and a known weight. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -738,13 +765,15 @@ brfss_clean |>
   count()
 ```
 
+The rest of this section uses this object. If your numbers differ from ours, replace your code with ours.
+
 ###
 
 395,832 of the 414,509 respondents, about 95%, have both a height and a weight. When it fits a model, `lm()` silently drops every row with a missing value in the model's variables, so every fit in this topic uses these 395,832.
 
 ### Exercise 4
 
-Delete the count, so that the chunk only creates `brfss_clean`. Start a new chunk that fits a least squares line of `wtkg2` as a function of `htm3`, saves it as `brfss_fit`, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to four. Render.
+Delete the count, so that the chunk only creates `brfss_clean`. Start a new chunk that fits a least squares line of `wtkg2` as a function of `htm3`, saves it as `brfss_fit`, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to four. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -752,7 +781,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: transformation-4
 #| echo: false
 learnr2::question(
-  "Delete the count, so that the chunk only creates brfss_clean. Start a new chunk that fits a least squares line of wtkg2 as a function of htm3, saves it as brfss_fit, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to four. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Delete the count, so that the chunk only creates brfss_clean. Start a new chunk that fits a least squares line of wtkg2 as a function of htm3, saves it as brfss_fit, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to four. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -776,7 +805,7 @@ The slope is about 0.96, which means that an increase of 1 centimeter correspond
 
 ### Exercise 5
 
-Delete the lines that make the table, so that the chunk only creates `brfss_fit`. Start a new chunk that sets the random seed to 1 and draws a scatter plot of `wtkg2` against `htm3` for the respondents with both values, with the least squares line. With this many points, make them tiny, with a size of 0.1, and nearly transparent, with an alpha of 0.01, and jitter the heights by up to 2 cm and the weights by up to 1.5 kg. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render.
+Delete the lines that make the table, so that the chunk only creates `brfss_fit`. Start a new chunk that sets the random seed to 1 and draws a scatter plot of `wtkg2` against `htm3`, with the least squares line. With this many points, make them tiny, nearly transparent, and jittered. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -784,7 +813,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: transformation-5
 #| echo: false
 learnr2::question(
-  "Delete the lines that make the table, so that the chunk only creates brfss_fit. Start a new chunk that sets the random seed to 1 and draws a scatter plot of wtkg2 against htm3 for the respondents with both values, with the least squares line. With this many points, make them tiny, with a size of 0.1, and nearly transparent, with an alpha of 0.01, and jitter the heights by up to 2 cm and the weights by up to 1.5 kg. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Delete the lines that make the table, so that the chunk only creates brfss_fit. Start a new chunk that sets the random seed to 1 and draws a scatter plot of wtkg2 against htm3, with the least squares line. With this many points, make them tiny, nearly transparent, and jittered. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -810,7 +839,7 @@ brfss_clean |>
 
 ###
 
-The fitted line doesn't pass through the densest part of the scatter plot. That's because the weights don't follow a normal distribution: as the Modeling Distributions tutorial showed, adult weights tend to follow a lognormal distribution, which is skewed toward larger values -- and those values pull the fitted line up.
+The fitted line doesn't pass through the densest part of the scatter plot. Adult weights tend to follow a lognormal distribution, which is skewed toward larger values, and those values pull the fitted line up.
 
 ### Exercise 6
 
@@ -851,7 +880,7 @@ The distribution of the residuals is skewed to the right, with a peak just below
 
 If the weights follow a lognormal distribution, their logarithms follow a normal distribution. So let's see what happens if we fit a line to the logarithms of weight as a function of height.
 
-Replace the code in that chunk so that it fits a least squares line of the base-10 logarithm of `wtkg2` as a function of `htm3`, saves it as `log_fit`, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to six. Render.
+Replace the code in that chunk so that it fits a least squares line of the base-10 logarithm of `wtkg2` as a function of `htm3`, saves it as `log_fit`, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to six. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -859,7 +888,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: transformation-7
 #| echo: false
 learnr2::question(
-  "If the weights follow a lognormal distribution, their logarithms follow a normal distribution. So let's see what happens if we fit a line to the logarithms of weight as a function of height. Replace the code in that chunk so that it fits a least squares line of the base-10 logarithm of wtkg2 as a function of htm3, saves it as log_fit, and shows its coefficients as a formatted table, with their standard errors, p-values, and 95% confidence intervals. Round the p-values to three decimal places and the other numbers to six. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "If the weights follow a lognormal distribution, their logarithms follow a normal distribution. So let's see what happens if we fit a line to the logarithms of weight as a function of height. Replace the code in that chunk so that it fits a least squares line of the base-10 logarithm of wtkg2 as a function of htm3, saves it as log_fit, and shows a table of its coefficients with their confidence intervals. Round the p-values to three decimal places and the other numbers to six. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -883,15 +912,40 @@ Because we transformed one of the variables, the slope and intercept are harder 
 
 ### Exercise 8
 
-Delete the lines that make the table, so that the chunk only creates `log_fit`. Start a new chunk with the same scatter plot and least squares line, with the same seed, but with the base-10 logarithm of `wtkg2` on the y-axis. Jitter the heights by up to 2 cm, as before, and the logarithms of weight by up to 0.008, and zoom in on heights from 130 to 210 cm only. Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
+In your own words, what does the slope of the fit to log weight tell you?
 
 ```{r}
 #| label: transformation-8
 #| echo: false
 learnr2::question(
-  "Delete the lines that make the table, so that the chunk only creates log_fit. Start a new chunk with the same scatter plot and least squares line, with the same seed, but with the base-10 logarithm of wtkg2 on the y-axis. Jitter the heights by up to 2 cm, as before, and the logarithms of weight by up to 0.008, and zoom in on heights from 130 to 210 cm only. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "In your own words, what does the slope of the fit to log weight tell you?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+Each extra centimeter of height multiplies the predicted weight by about 1.012. So predicted weight grows about 1.2% per centimeter of height.
+
+###
+
+Transforming the data makes the parameters of the model harder to interpret. It can help to invert the transformation before presenting the results.
+
+### Exercise 9
+
+Delete the lines that make the table, so that the chunk only creates `log_fit`. Start a new chunk with the same jittered scatter plot and least squares line, with the same seed, but with the base-10 logarithm of `wtkg2` on the y-axis. Zoom in on heights from 130 to 210 cm only. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: transformation-9
+#| echo: false
+learnr2::question(
+  "Delete the lines that make the table, so that the chunk only creates log_fit. Start a new chunk with the same jittered scatter plot and least squares line, with the same seed, but with the base-10 logarithm of wtkg2 on the y-axis. Zoom in on heights from 130 to 210 cm only. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -902,7 +956,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: transformation-8-answer
+#| label: transformation-9-answer
 #| echo: true
 #| fig-alt: "Scatter plot of the jittered base-10 logarithm of weight against jittered height, from 130 to 210, with a straight fitted line rising from about 1.65 to 2.1. The line runs through the densest part of the cloud, with points spread about equally above and below it."
 set.seed(1)
@@ -917,16 +971,16 @@ brfss_clean |>
 
 ###
 
-The fitted line passes through the densest part of the plot, and the actual values extend about the same distance above and below the line -- so the distribution of the residuals is roughly symmetric.
+The fitted line passes through the densest part of the plot, and the actual values extend about the same distance above and below the line. So the distribution of the residuals is roughly symmetric.
 
-### Exercise 9
+### Exercise 10
 
 Replace the plot in that chunk with a density plot of the residuals of `log_fit`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: transformation-9
+#| label: transformation-10
 #| echo: false
 learnr2::question(
   "Replace the plot in that chunk with a density plot of the residuals of log_fit. Render. Take a screenshot of the plot in your rendered page and paste it below.",
@@ -940,7 +994,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: transformation-9-answer
+#| label: transformation-10-answer
 #| echo: true
 #| fig-alt: "Density plot of the residuals of the fit to log weight, from about -0.6 to 0.8. It is a single hump centered near 0, close to symmetric, with a slightly longer tail to the right."
 tibble(residual = residuals(log_fit)) |>
@@ -952,14 +1006,14 @@ tibble(residual = residuals(log_fit)) |>
 
 The residuals now peak near 0 and spread about as far below it as above it. The appearance of the scatter plot and the distribution of the residuals suggest that the relationship of height and log-transformed weight is well described by the fitted line.
 
-### Exercise 10
+### Exercise 11
 
 Replace the plot in that chunk with a table that shows, for `brfss_fit` and for `log_fit`, the $R^2$ and the number of respondents the model used. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: transformation-10
+#| label: transformation-11
 #| echo: false
 learnr2::question(
   "Replace the plot in that chunk with a table that shows, for brfss_fit and for log_fit, the R² and the number of respondents the model used. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
@@ -971,7 +1025,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: transformation-10-answer
+#| label: transformation-11-answer
 #| echo: true
 bind_rows(linear = glance(brfss_fit), log = glance(log_fit), .id = "model") |>
   select(model, r.squared, nobs)
@@ -979,9 +1033,9 @@ bind_rows(linear = glance(brfss_fit), log = glance(log_fit), .id = "model") |>
 
 ###
 
-If we use heights to guess weights, the guesses are a little better if we work with the log-transformed weights: $R^2$ rises from 0.259 to 0.283. However, transforming the data makes the parameters of the model harder to interpret -- it can help to invert the transformation before presenting the results.
+If we use heights to guess weights, the guesses are a little better if we work with the log-transformed weights: $R^2$ rises from 0.259 to 0.283.
 
-### Exercise 11
+### Exercise 12
 
 The inverse of a logarithm in base 10 is exponentiation with base 10.
 
@@ -990,7 +1044,7 @@ Replace the table with the jittered scatter plot of `wtkg2` against `htm3` from 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: transformation-11
+#| label: transformation-12
 #| echo: false
 learnr2::question(
   "The inverse of a logarithm in base 10 is exponentiation with base 10. Replace the table with the jittered scatter plot of wtkg2 against htm3 from before, with the same seed, jitter, and zoom. Draw the predictions of log_fit, converted back to kilograms by raising 10 to their power, as a curve, and the least squares line of brfss_fit as a dashed line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
@@ -1004,7 +1058,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: transformation-11-answer
+#| label: transformation-12-answer
 #| echo: true
 #| fig-alt: "Scatter plot of jittered wtkg2 against jittered htm3, heights from 130 to 210 and weights from 0 to 200, with a solid curve and a dashed straight line. The curve bends upward, running just below the dashed line through the middle heights and above it at both ends."
 set.seed(1)
@@ -1023,14 +1077,14 @@ brfss_clean |>
 
 A fitted line that's straight with respect to the transformed data is curved with respect to the original data. Between 150 and 190 cm, where 97% of the respondents are, the curve runs up to about 2 kg below the dashed line, and outside that range it rises above it.
 
-### Exercise 12
+### Exercise 13
 
 Improve the plot. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of respondents and the source. Give it a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
 ```{r}
-#| label: transformation-12
+#| label: transformation-13
 #| echo: false
 learnr2::question(
   "Improve the plot. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of respondents and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
@@ -1044,7 +1098,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: transformation-12-answer
+#| label: transformation-13-answer
 #| echo: true
 #| fig-alt: "Scatter plot of weight in kilograms against height in centimeters for 395,832 US adults, with a solid curve fit to log weight and a dashed straight line. Weight grows about 1.2% with each centimeter of height, so the best fit curves upward, below the straight line in the middle heights and above it at the ends."
 set.seed(1)
@@ -1069,13 +1123,34 @@ brfss_clean |>
 
 Neither fit explains much of the variation: even with log weights, $R^2$ is only 0.283, because people of the same height differ a lot in weight. The transformation matters less for the strength of the fit than for its shape, which now follows the skewed weights.
 
+### Exercise 14
+
+Describe what this graphic shows.
+
+```{r}
+#| label: transformation-14
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
 ###
 
-A person's Body Mass Index (BMI) is their weight in kilograms divided by their height in meters raised to the second power. Heights are squared, rather than raised to some other exponent, because of the observation -- early in the history of statistics -- that average weight increases roughly in proportion to height squared.
+The graphic shows weight against height for 395,832 US adults, with a solid curve fit to log weight and a dashed straight line. Weight grows about 1.2% with each centimeter of height, so the best fit curves upward.
+
+###
+
+A person's Body Mass Index (BMI) is their weight in kilograms divided by their height in meters squared. Heights are squared because of an early observation that average weight increases roughly in proportion to height squared.
 
 ## Summary
 
-This tutorial covered [Chapter 10: Least Squares](https://allendowney.github.io/ThinkStats/chap10.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to fit a straight line to data by least squares, how to measure the errors of its predictions with residuals, the mean squared error, and the coefficient of determination, how to show the uncertainty in a fitted line by bootstrapping, and how transforming a variable can make a straight line fit better.
+This tutorial covered [Chapter 10: Least Squares](https://allendowney.github.io/ThinkStats/chap10.html) from [*Think Stats: Exploratory Data Analysis in Python*](https://allendowney.github.io/ThinkStats/) by Allen B. Downey. You have learned how to fit a straight line to data by least squares, measure the errors of its predictions, show its uncertainty by bootstrapping, and make it fit better by transforming a variable.
 
 The penguin data comes from the **[palmerpenguins](https://allisonhorst.github.io/palmerpenguins/)** package by Allison Horst, Alison Hill, and Kristen Gorman, whose website describes every variable. For the survey behind the heights and weights, its questions, and its data from every year since 1984, visit the [BRFSS home page](https://www.cdc.gov/brfss/) at the CDC.
 
