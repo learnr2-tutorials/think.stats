@@ -731,7 +731,7 @@ This is the NSFG pregnancy file from the Exploratory Data Analysis tutorial: 13,
 
 ### Exercise 4
 
-Delete the line that prints `preg`, so that the chunk only reads the data. Start a new chunk that creates `preg_clean` from `preg`, with `agepreg` in years, the codes 51, 97, 98, and 99 in `birthwgt_lb` and 97, 98, and 99 in `birthwgt_oz` set to missing, and a new `totalwgt_lb` that combines pounds and ounces. Then calculate the number of known values of `totalwgt_lb`, their mean, and their standard deviation. Render.
+Delete the line that prints `preg`. Start a new chunk that creates `preg_clean` from `preg`, with `agepreg` in years, the codes 51, 97, 98, and 99 in `birthwgt_lb` and 97, 98, and 99 in `birthwgt_oz` set to missing, and a new `totalwgt_lb` that combines pounds and ounces. Then calculate the number of known values of `totalwgt_lb`, their mean, and their standard deviation. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -739,7 +739,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-and-lognormal-models-4
 #| echo: false
 learnr2::question(
-  "Delete the line that prints preg, so that the chunk only reads the data. Start a new chunk that creates preg_clean from preg, with agepreg in years, the codes 51, 97, 98, and 99 in birthwgt_lb and 97, 98, and 99 in birthwgt_oz set to missing, and a new totalwgt_lb that combines pounds and ounces. Then calculate the number of known values of totalwgt_lb, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Delete the line that prints preg. Start a new chunk that creates preg_clean from preg, with agepreg in years, the codes 51, 97, 98, and 99 in birthwgt_lb and 97, 98, and 99 in birthwgt_oz set to missing, and a new totalwgt_lb that combines pounds and ounces. Then calculate the number of known values of totalwgt_lb, their mean, and their standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -1062,7 +1062,7 @@ The normal model fits the logarithms better than it fits the weights themselves,
 
 ### Exercise 14
 
-Improve the plot. Show the weights themselves, in kilograms, on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of adults and the source. Give it a minimal theme. Render.
+Improve the plot. Show the weights in kilograms on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a title, a subtitle with the main finding, axis labels, a legend that names the data and the model, a caption giving the number of adults and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -1070,7 +1070,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: normal-and-lognormal-models-14
 #| echo: false
 learnr2::question(
-  "Improve the plot. Show the weights themselves, in kilograms, on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a legend that names the data and the model, and show the y-axis as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption giving the number of adults and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Show the weights in kilograms on a logarithmic x-axis, rather than their logarithms, and keep the lognormal model. Add a title, a subtitle with the main finding, axis labels, a legend that names the data and the model, a caption giving the number of adults and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,

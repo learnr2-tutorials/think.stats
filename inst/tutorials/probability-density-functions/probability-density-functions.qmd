@@ -507,7 +507,7 @@ If we evaluate a PDF, the result is a probability density, which is not a probab
 
 ### Exercise 13
 
-Improve the plot. Put a tick at every pound on the x-axis, and drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, and a caption giving the number of babies and the source. Give it a minimal theme. Render.
+Improve the plot. Drop the y-axis labels. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, a caption giving the number of babies and the source, and a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -515,7 +515,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: probability-density-13
 #| echo: false
 learnr2::question(
-  "Improve the plot. Put a tick at every pound on the x-axis, and drop the y-axis labels, since density values cannot be read as probabilities. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, and a caption giving the number of babies and the source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the plot. Drop the y-axis labels. Add a title, an x-axis label, a subtitle that compares the model's fraction of babies between 6 and 8 pounds with the data's, a caption giving the number of babies and the source, and a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,

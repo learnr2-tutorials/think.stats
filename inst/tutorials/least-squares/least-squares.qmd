@@ -431,7 +431,7 @@ In the example, $R^2$ is about 0.22, which means that the fitted line reduces MS
 
 Minimizing MSE is not the only definition of "best": we could minimize the absolute values of the errors instead. But the least squares fit is much more widely used, primarily because it is efficient to compute.
 
-Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both. Render.
+Replace the code in that chunk so that it computes the slope and intercept of the least squares line of body mass on flipper length by hand, from each variable's deviations from its mean. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -439,7 +439,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: least-squares-fit-10
 #| echo: false
 learnr2::question(
-  "Minimizing MSE is not the only definition of \"best\": we could minimize the absolute values of the errors instead. But the least squares fit is much more widely used, primarily because it is efficient to compute. Replace the code in that chunk so that it computes the least squares line by hand. The slope is the sum of the products of the deviations of flipper length and of body mass from their means, divided by the sum of the squared deviations of flipper length. The intercept is the mean body mass minus the slope times the mean flipper length. Show both. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Minimizing MSE is not the only definition of \"best\": we could minimize the absolute values of the errors instead. But the least squares fit is much more widely used, primarily because it is efficient to compute. Replace the code in that chunk so that it computes the slope and intercept of the least squares line of body mass on flipper length by hand, from each variable's deviations from its mean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -805,7 +805,7 @@ The slope is about 0.96, which means that an increase of 1 centimeter correspond
 
 ### Exercise 5
 
-Delete the lines that make the table, so that the chunk only creates `brfss_fit`. Start a new chunk that sets the random seed to 1 and draws a scatter plot of `wtkg2` against `htm3`, with the least squares line. With this many points, make them tiny, nearly transparent, and jittered. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render.
+Delete the lines that make the table, so that the chunk only creates `brfss_fit`. Start a new chunk that sets the random seed to 1 and draws a scatter plot of `wtkg2` against `htm3`, with tiny, nearly transparent, jittered points and the least squares line. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -813,7 +813,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: transformation-5
 #| echo: false
 learnr2::question(
-  "Delete the lines that make the table, so that the chunk only creates brfss_fit. Start a new chunk that sets the random seed to 1 and draws a scatter plot of wtkg2 against htm3, with the least squares line. With this many points, make them tiny, nearly transparent, and jittered. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Delete the lines that make the table, so that the chunk only creates brfss_fit. Start a new chunk that sets the random seed to 1 and draws a scatter plot of wtkg2 against htm3, with tiny, nearly transparent, jittered points and the least squares line. Zoom in on heights from 130 to 210 cm and weights from 0 to 200 kg, without dropping any data. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
